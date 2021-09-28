@@ -1,0 +1,80 @@
+# -*- coding: utf-8 -*-
+# A Study is a bunch (forest) of jobs (trees)
+study:
+    name: results/ECSWStudy
+    geometry: EMCP01c_2D_curl
+    jobs:
+    - EMCP01c_2D_curl:
+        script: SetupModel
+        dependency: No
+        parameters:
+            - geometry: EMCP01c_2D_curl
+            - material: steel_JM
+            - units: SImm
+            - verbose: 1
+    - Electrodynamics:
+        script: FullTransientTimeIntegration
+        recalculate: No
+        dependency: EMCP01c_2D_curl
+        parameters:
+        - excitation: [{function: Sinus, amplitude: [2], frequency: [10], phase: [0]},{function: Sinus, amplitude: [2,1], frequency: [6,15], phase: [0,0]}]
+        - timestep: 0.001
+        - timesteps: 105
+    - Basis:
+        script: PODBasis
+        recalculate: No
+        dependency: Electrodynamics
+        parameters:
+        - modes: [8]
+    - BuildECSW:
+        script: BuildsNNLS
+        recalculate: No
+        dependency: Basis
+        parameters:
+        - tau: [1.0e-2, 1.0e-3, 1.0e-4, 1.0e-5]
+    - ECSWTransient:
+        script: ECSWTransientTimeIntegration
+        recalculate: No
+        dependency: BuildECSW
+        parameters:
+        - excitation:  [{function: Sinus, amplitude: [2], frequency: [10], phase: [0]},{function: Sinus, amplitude: [2,1], frequency: [6,15], phase: [0,0]}]
+        - timestep: 0.001
+        - timesteps: 105
+    evaluations:
+    - SolutionPlot:
+        script: FullSolutionplot
+        data: [Electrodynamics1,ECSWTransient1]
+        parameters:
+        - quantities: {curdens,bfield,powerloss,magenergy}
+        - probelocs:
+            - [0,0,0]
+        - timerange: [0,100]
+    - ModesPlot:
+        script: PlotModes
+        data: Basis
+        parameters: []
+    - BasisCheck:
+        script: BasisCheck
+        data: Basis0
+        parameters:
+        - reference: Electrodynamics0
+    - RelativeErrors1:
+        script: RelativeError
+        data: ECSWTransient1
+        parameters:
+        - reference: Electrodynamics1
+        - timerange: [0,100]
+    - RelativeBfieldErrors1:
+        script: LocalBfieldError
+        data: ECSWTransient1
+        parameters:
+        - reference: Electrodynamics1
+        - probelocs:
+            - [0,0,0]
+        - timerange: [0,100]
+    - RelativeMagErrors1:
+        script: MagEnergyError
+        data: ECSWTransient1
+        parameters:
+        - reference: Electrodynamics1
+        - timerange: [0,100]
