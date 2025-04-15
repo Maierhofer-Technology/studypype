@@ -1,9 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-This code is used to transform a study to a tree, prescribed in a yaml file
-
 Johannes Maierhofer
-August, 2021
+April, 2025
 """
 import copy
         
@@ -72,13 +70,23 @@ class Node():
                 _Nodes.extend(list(child))
         _len= len(_Nodes)
         return(_len)
+    
+    def __str__(self):
+        _str = self.ident + '\n'
+        _str += self.getLocation(self) + '\n'
+        _str += '       '
+        _str += str(Node.data) +'\n'
+        _str += 'Children: ' + str(self.children) + '\n'
+        return(_str)
 
 class Tree(Node):
     def __init__(self,ident):
         self.ident = ident
         self.children = []
+        self._yaml_content = None
         
     def createfromYAML(self,yaml_content):
+        self._yaml_content = yaml_content
         # Fill the tree
         for jobdict in yaml_content.get('study').get('jobs'):
             jobname=list(jobdict.keys())[0]
@@ -90,7 +98,7 @@ class Tree(Node):
                     if child.ident == parent:
                         child.addNode(Node(jobname,jobdict[jobname]))
     
-    def searchident(self,name):
+    def searchNode(self,name):
         pathlist=[]
         for job in self:
             teststring = job.getLocation(self)
@@ -98,6 +106,18 @@ class Tree(Node):
                 pathlist.append(teststring)
                 
         return pathlist
+    
+    def getNode(self,path):
+        
+        for node in self:
+            if path+'/' == node.getLocation(self):
+                return node
+                break
+            else:
+                pass
+
+        print("Didn't find any node")
+        return None          
     
     def savetotxt(self,filename):
         file = open(filename, "w")
@@ -119,22 +139,3 @@ class Tree(Node):
             _str += '       '
             _str += str(Node.data) +'\n\n'
         return(_str)
-    
-class EvalTree(Tree):
-    def __init__(self,StudyTree):
-        self.study = StudyTree
-        self.ident = 'Eval' + StudyTree.ident
-        self.children=[]
-    
-    def createfromYAML(self,yaml_content):
-        # Fill the tree
-        for jobdict in yaml_content.get('study').get('evaluations'):
-            jobname=list(jobdict.keys())[0]
-            parent = jobdict[jobname].get('dependency')
-            if not parent:
-                self.addNode(Node(jobname,jobdict[jobname]))
-            else:
-                for child in list(self):
-                    if child.ident == parent:
-                        child.addNode(Node(jobname,jobdict[jobname]))
-    

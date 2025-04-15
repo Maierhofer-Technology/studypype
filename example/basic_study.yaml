@@ -1,0 +1,27 @@
+# -*- coding: utf-8 -*-
+
+# A Study is a bunch (forest) of jobs (trees)
+study:
+    name: results/Study
+    jobs:
+    - RawDataMeasurement:
+        script: ImportData
+        recalculate: No
+        dependency: False
+        verbose: 1
+        parameters:
+            - source: ["Measurement1.csv", "Measurement2.csv"]
+    - ConditionedDataMeasurement:
+        script: ClipData
+        recalculate: No
+        dependency: RawDataMeasurement
+        parameters:
+            - timerange: [0,100]
+    - SolutionPlot:
+        script: MultiPlot
+        dependency: ConditionedDataMeasurement
+        dataprefix: ConditionedDataMeasurement
+        #data: [ConditionedDataMeasurement1,ConditionedDataMeasurement2]
+        parameters:
+        - quantities: {time,x,y}
+        - export: png
