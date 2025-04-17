@@ -1,33 +1,9 @@
-Tree Size:12
-Nodes with Parameters: 
+Tree Size: 4
+Nodes with Parameters:
 
-results/Study/RawDataMeasurement0/
-       {'script': 'ImportData', 'recalculate': False, 'dependency': False, 'verbose': 1, 'parameters': [{'source': 'Measurement1.csv'}]}
+results/Study/RawDataMeasurement_paramA/
+       {'script': 'ImportData', 'recalculate': True, 'dependency': False, 'verbose': 1, 'parameters': [{'source': 'Measurement1.csv'}, {'param': 'A'}]}
 
-results/Study/RawDataMeasurement0/ConditionedDataMeasurement0/
-       {'script': 'ClipData', 'recalculate': False, 'dependency': 'RawDataMeasurement', 'parameters': [{'timerange': 0}]}
-
-results/Study/RawDataMeasurement0/ConditionedDataMeasurement0/SolutionPlot/
-       {'script': 'MultiPlot', 'dependency': 'ConditionedDataMeasurement', 'dataprefix': 'ConditionedDataMeasurement', 'parameters': [{'quantities': {'time': None, 'x': None, 'y': None}}, {'export': 'png'}]}
-
-results/Study/RawDataMeasurement0/ConditionedDataMeasurement1/
-       {'script': 'ClipData', 'recalculate': False, 'dependency': 'RawDataMeasurement', 'parameters': [{'timerange': 100}]}
-
-results/Study/RawDataMeasurement0/ConditionedDataMeasurement1/SolutionPlot/
-       {'script': 'MultiPlot', 'dependency': 'ConditionedDataMeasurement', 'dataprefix': 'ConditionedDataMeasurement', 'parameters': [{'quantities': {'time': None, 'x': None, 'y': None}}, {'export': 'png'}]}
-
-results/Study/RawDataMeasurement1/
-       {'script': 'ImportData', 'recalculate': False, 'dependency': False, 'verbose': 1, 'parameters': [{'source': 'Measurement2.csv'}]}
-
-results/Study/RawDataMeasurement1/ConditionedDataMeasurement0/
-       {'script': 'ClipData', 'recalculate': False, 'dependency': 'RawDataMeasurement', 'parameters': [{'timerange': 0}]}
-
-results/Study/RawDataMeasurement1/ConditionedDataMeasurement0/SolutionPlot/
-       {'script': 'MultiPlot', 'dependency': 'ConditionedDataMeasurement', 'dataprefix': 'ConditionedDataMeasurement', 'parameters': [{'quantities': {'time': None, 'x': None, 'y': None}}, {'export': 'png'}]}
-
-results/Study/RawDataMeasurement1/ConditionedDataMeasurement1/
-       {'script': 'ClipData', 'recalculate': False, 'dependency': 'RawDataMeasurement', 'parameters': [{'timerange': 100}]}
-
-results/Study/RawDataMeasurement1/ConditionedDataMeasurement1/SolutionPlot/
-       {'script': 'MultiPlot', 'dependency': 'ConditionedDataMeasurement', 'dataprefix': 'ConditionedDataMeasurement', 'parameters': [{'quantities': {'time': None, 'x': None, 'y': None}}, {'export': 'png'}]}
+results/Study/RawDataMeasurement_paramB/
+       {'script': 'ImportData', 'recalculate': True, 'dependency': False, 'verbose': 1, 'parameters': [{'source': 'Measurement1.csv'}, {'param': 'B'}]}
 

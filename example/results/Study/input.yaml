@@ -6,22 +6,21 @@ study:
     jobs:
     - RawDataMeasurement:
         script: ImportData
-        recalculate: No
+        recalculate: True
         dependency: False
         verbose: 1
         parameters:
-            - source: ["Measurement1.csv", "Measurement2.csv"]
+            - source: Measurement1.csv
+            - param: [A,B]
     - ConditionedDataMeasurement:
         script: ClipData
-        recalculate: No
+        recalculate: True
         dependency: RawDataMeasurement
         parameters:
             - timerange: [0,100]
     - SolutionPlot:
         script: MultiPlot
         dependency: ConditionedDataMeasurement
-        dataprefix: ConditionedDataMeasurement
-        #data: [ConditionedDataMeasurement1,ConditionedDataMeasurement2]
         parameters:
         - quantities: {time,x,y}
         - export: png

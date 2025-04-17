@@ -4,7 +4,6 @@ import sys
 import importlib.util
 from job_registry import job_registry
 
-# %% Ordnerstruktur bauen lassen
 def create_folderstructure(Study):
     for job in Study:
         print(job.getLocation(Study))
@@ -12,15 +11,9 @@ def create_folderstructure(Study):
         if not os.path.exists(directory):
             os.makedirs(directory)
 
-#%%
-
 def import_jobs_from_folder(folder_path):
-    """
-    Dynamically import all Python modules in a given folder (e.g., './nodes/')
-    that start with 'Job__'.
-    """
     abs_folder = os.path.abspath(folder_path)
-    sys.path.insert(0, abs_folder)  # Temporarily add to path
+    sys.path.insert(0, abs_folder)
 
     for filename in os.listdir(abs_folder):
         if filename.startswith("Job__") and filename.endswith(".py"):
@@ -32,30 +25,19 @@ def import_jobs_from_folder(folder_path):
             spec.loader.exec_module(module)
 
     sys.path.pop(0)
-# %%    
-def collect_paths(Study, jobdata):
-    """Extract datalist based on 'data' or 'dataprefix' fields."""
-    datalist = []
 
-    if 'data' in jobdata:
-        jobcategory = jobdata.get('data')
-        if isinstance(jobcategory, list):
-            for cat in jobcategory:
-                datalist.extend(Study.searchNode(cat))
-        else:
-            datalist = Study.searchNode(jobcategory)
-    elif 'dataprefix' in jobdata:
-        prefix = jobdata['dataprefix']
-        for node in Study:
-            if node.ident.startswith(prefix):
-                datalist.extend(Study.searchNode(node.ident))
-
-    return datalist
-
+def collect_parent_paths(job, root):
+    """Collect paths of parent jobs for DAG support."""
+    paths = []
+    if 'dependency' in job.data:
+        parent_name = job.data['dependency']
+        parent_node = root.nodes_by_name.get(parent_name)
+        if parent_node:
+            paths.append(parent_node.getLocation(root))
+    return paths
 
 def run(Study, job_folder='nodes'):
     create_folderstructure(Study)
-    # First load all user-defined job classes
     import_jobs_from_folder(job_folder)
 
     for job in Study:
@@ -68,8 +50,17 @@ def run(Study, job_folder='nodes'):
 
         instance = cls()
 
-        datalist = collect_paths(Study, job.data) if any(
-            k in job.data for k in ['data', 'dataprefix']
-        ) else None
+        # Directly collect input paths from dependencies
+        parent_paths = collect_parent_paths(job, Study)
 
-        instance.run(job.getLocation(Study), job.data, datalist=datalist)
+        # If a dependency exists, use the parent paths as input; otherwise, no input data.
+        datalist = parent_paths if parent_paths else []
+
+        # Remove duplicates
+        datalist = list(sorted(set(datalist)))
+
+        instance.run(
+            path=job.getLocation(Study),  # Job output path
+            _parset=job.data,  # Job data for parameters and other settings
+            datalist=datalist  # Optional datalist, passed through kwargs
+        )

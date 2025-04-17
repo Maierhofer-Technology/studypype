@@ -4,8 +4,6 @@ import StudyPype as Pype
 import job_runner
 import yaml
 # %% Tree mit yaml aufbauen
-import yaml
-
 yaml_file = open("basic_study.yaml", 'r')
 yaml_content = yaml.safe_load(yaml_file)
 
