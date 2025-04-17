@@ -30,11 +30,15 @@ def collect_parent_paths(job, root):
     """Collect paths of parent jobs for DAG support."""
     paths = []
     if 'dependency' in job.data:
-        parent_name = job.data['dependency']
-        parent_node = root.nodes_by_name.get(parent_name)
-        if parent_node:
-            paths.append(parent_node.getLocation(root))
+        dependencies = job.data['dependency']
+        if not isinstance(dependencies, list):
+            dependencies = [dependencies]
+        for parent_name in dependencies:
+            parent_node = root.nodes_by_name.get(parent_name)
+            if parent_node:
+                paths.append(parent_node.getLocation(root))
     return paths
+
 
 def run(Study, job_folder='nodes'):
     create_folderstructure(Study)

@@ -145,15 +145,16 @@ class Tree(Node):
         for jobdict in yaml_content.get('study').get('jobs'):
             jobname = list(jobdict.keys())[0]
             parent = jobdict[jobname].get('dependency')
-            print(parent)
+
+            if isinstance(parent, list):
+                # Select the first dependency if a list is provided
+                parent = parent[0] if parent else None
+
             if parent:
-                # Link this job to its parent by name
                 parent_node = self.nodes_by_name.get(parent)
-                print(parent_node)
-                if parent_node:
+                if parent_node is not None:
                     parent_node.addNode(self.nodes_by_name[jobname])
                 else:
-                    # Handle case where parent is not found (optional)
                     print(f"Warning: Dependency '{parent}' not found for job '{jobname}'")
 
     def searchNode(self, name):
@@ -172,6 +173,8 @@ class Tree(Node):
         return None
 
     def savetotxt(self, filename):
+        import os
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
         with open(filename, "w") as file:
             file.write(str(self))
 
