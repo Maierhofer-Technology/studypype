@@ -4,9 +4,7 @@
 .DS_Store
 .idea
 
-#NGSolve
 *.ini
-__init__.py
 
 # Sphinx documentation
 docs/_build/
