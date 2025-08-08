@@ -11,7 +11,7 @@ study:
         verbose: 1
         parameters:
             - source: Measurement1.csv
-            - param: [A,B]
+            - param: A
     - ConditionedDataMeasurement:
         script: ClipData
         recalculate: True
@@ -24,3 +24,4 @@ study:
         parameters:
         - quantities: {time,x,y}
         - export: png
+        - param: [A,B]
