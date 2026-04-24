@@ -183,6 +183,16 @@ class Tree(Node):
                 else:
                     print(f"Warning: Dependency '{parent}' not found for job '{jobname}'")
 
+    def dissolveAllChildParamLists(self):
+        super().dissolveAllChildParamLists()
+        self.rebuild_node_index()
+
+    def rebuild_node_index(self):
+        self.nodes_by_name = {}
+        for node in self:
+            if node.ident not in self.nodes_by_name:
+                self.nodes_by_name[node.ident] = node
+
     def _layout_parent(self, dependency):
         if isinstance(dependency, list):
             dependency_nodes = [

@@ -4,6 +4,7 @@
 # becomes the group folder Filter/cutoff_hz5 and Filter/cutoff_hz10.
 study:
   name: results/FilterStudy
+  max_workers: 2
   jobs:
     - RawData:
         script: ImportData

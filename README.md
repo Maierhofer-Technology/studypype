@@ -44,6 +44,7 @@ The example YAML is:
 ```yaml
 study:
   name: results/FilterStudy
+  max_workers: 2
   jobs:
     - RawData:
         script: ImportData
@@ -82,6 +83,11 @@ results/FilterStudy/
 `cutoff_hz5` and `cutoff_hz10`. `Plot` is copied below each parameter
 combination, which is normally what you want for post-processing every result
 separately.
+
+`max_workers: 2` lets StudyPype run independent jobs in parallel. Use
+`max_workers: 1` or remove the line for serial execution. On Windows, keep the
+runner call inside an `if __name__ == "__main__":` block when using parallel
+workers.
 
 ## Writing Jobs
 
@@ -181,3 +187,21 @@ ReadInputFrames/
 
 This keeps fan-out easy to navigate and gives fan-in jobs a predictable place
 without turning the visible results into a full graph.
+
+## Parallel Runs
+
+StudyPype reads `study.max_workers` from the YAML:
+
+```yaml
+study:
+  name: results/MyStudy
+  max_workers: 3
+```
+
+With `max_workers > 1`, the runner uses Python processes. A job starts when all
+of its executable ancestors and declared dependencies have finished. This means
+parameter combinations can run at the same time after their shared input step is
+done, while follow-up jobs still wait for their own parent result.
+
+Choose `max_workers` conservatively for large image or video studies. Running
+more jobs in parallel also multiplies memory use.

@@ -6,22 +6,27 @@ import job_runner
 import studypype as Pype
 
 
-# Build the tree from YAML.
-yaml_file = open("basic_study.yaml", "r")
-yaml_content = yaml.safe_load(yaml_file)
+def main():
+    # Build the tree from YAML.
+    yaml_file = open("basic_study.yaml", "r")
+    yaml_content = yaml.safe_load(yaml_file)
 
-studyname = yaml_content.get('study').get('name')
-Study = Pype.Tree(studyname)
-Study.createfromYAML(yaml_content)
+    studyname = yaml_content.get('study').get('name')
+    Study = Pype.Tree(studyname)
+    Study.createfromYAML(yaml_content)
 
-# Expand parameter sweeps into grouped folders.
-Study.dissolveAllChildParamLists()
+    # Expand parameter sweeps into grouped folders.
+    Study.dissolveAllChildParamLists()
 
-print(Study)
+    print(Study)
 
-job_runner.run(Study, job_folder='tasks')
+    job_runner.run(Study, job_folder='tasks')
 
-Study.savetotxt(filename=studyname+'/'+'tree.txt')
-with open(studyname+'/'+'input.yaml', "w") as f:
-    yaml_file.seek(0)
-    f.write(yaml_file.read())
+    Study.savetotxt(filename=studyname+'/'+'tree.txt')
+    with open(studyname+'/'+'input.yaml', "w") as f:
+        yaml_file.seek(0)
+        f.write(yaml_file.read())
+
+
+if __name__ == "__main__":
+    main()

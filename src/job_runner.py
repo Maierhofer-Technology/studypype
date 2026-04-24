@@ -1,8 +1,12 @@
 # -*- coding: utf-8 -*-
+import concurrent.futures
+import importlib
 import os
 import sys
 import importlib.util
+
 from job_registry import job_registry
+
 
 def create_folderstructure(Study):
     for job in Study:
@@ -10,6 +14,7 @@ def create_folderstructure(Study):
         directory = os.path.normpath(job.getLocation(Study))
         if not os.path.exists(directory):
             os.makedirs(directory)
+
 
 def import_jobs_from_folder(folder_path):
     abs_folder = os.path.abspath(folder_path)
@@ -25,6 +30,23 @@ def import_jobs_from_folder(folder_path):
             spec.loader.exec_module(module)
 
     sys.path.pop(0)
+
+
+def load_jobs(job_folder=None, job_loader=None):
+    if job_folder:
+        import_jobs_from_folder(job_folder)
+
+    if job_loader is None:
+        return
+
+    if callable(job_loader):
+        job_loader()
+        return
+
+    module_name, function_name = job_loader.rsplit(".", 1)
+    loader_module = importlib.import_module(module_name)
+    getattr(loader_module, function_name)()
+
 
 def collect_parent_paths(job, root):
     """Collect paths of tree ancestors and declared dependencies."""
@@ -58,28 +80,169 @@ def collect_parent_paths(job, root):
     return paths
 
 
-def run(Study, job_folder='nodes'):
+def run(Study, job_folder='nodes', job_loader=None, max_workers=None):
+    max_workers = _resolve_max_workers(Study, max_workers)
     create_folderstructure(Study)
-    import_jobs_from_folder(job_folder)
 
-    for job in Study:
-        script_name = job.data.get('script')
-        if script_name is None:
+    jobs = [job for job in Study if job.data.get('script') is not None]
+    prerequisites = _collect_prerequisites(jobs, Study)
+
+    if max_workers <= 1:
+        load_jobs(job_folder=job_folder, job_loader=job_loader)
+        _run_serial(jobs, prerequisites, Study)
+    else:
+        _run_parallel(jobs, prerequisites, Study, job_folder, job_loader, max_workers)
+
+
+def _resolve_max_workers(Study, max_workers):
+    if max_workers is None:
+        yaml_content = getattr(Study, '_yaml_content', {}) or {}
+        max_workers = yaml_content.get('study', {}).get('max_workers', 1)
+
+    if max_workers in (None, False):
+        return 1
+
+    return max(1, int(max_workers))
+
+
+def _run_serial(jobs, prerequisites, Study):
+    pending = set(jobs)
+    completed = set()
+
+    while pending:
+        runnable = _runnable_jobs(jobs, pending, completed, prerequisites)
+        if not runnable:
+            raise RuntimeError("No runnable StudyPype jobs. Check dependencies.")
+
+        for job in runnable:
+            pending.remove(job)
+            _run_job_in_current_process(job, Study)
+            completed.add(job)
+
+
+def _run_parallel(jobs, prerequisites, Study, job_folder, job_loader, max_workers):
+    pending = set(jobs)
+    completed = set()
+    running = {}
+
+    print(f"Running StudyPype jobs with max_workers={max_workers}")
+    with concurrent.futures.ProcessPoolExecutor(max_workers=max_workers) as executor:
+        while pending or running:
+            runnable = _runnable_jobs(jobs, pending, completed, prerequisites)
+
+            while runnable and len(running) < max_workers:
+                job = runnable.pop(0)
+                pending.remove(job)
+                print(f"Running job: {job.ident}")
+                future = executor.submit(
+                    _run_job_in_worker,
+                    job.data.get('script'),
+                    job.getLocation(Study),
+                    job.data,
+                    collect_parent_paths(job, Study),
+                    job_folder,
+                    job_loader,
+                )
+                running[future] = job
+
+            if not running:
+                raise RuntimeError("No runnable StudyPype jobs. Check dependencies.")
+
+            done, _ = concurrent.futures.wait(
+                running,
+                return_when=concurrent.futures.FIRST_COMPLETED,
+            )
+            for future in done:
+                job = running.pop(future)
+                future.result()
+                completed.add(job)
+
+
+def _runnable_jobs(jobs, pending, completed, prerequisites):
+    runnable = [
+        job
+        for job in jobs
+        if job in pending and prerequisites[job].issubset(completed)
+    ]
+    return runnable
+
+
+def _run_job_in_current_process(job, Study):
+    script_name = job.data.get('script')
+    print(f"Running job: {job.ident}")
+    _execute_job(
+        script_name=script_name,
+        path=job.getLocation(Study),
+        job_data=job.data,
+        datalist=collect_parent_paths(job, Study),
+    )
+
+
+def _run_job_in_worker(script_name, path, job_data, datalist, job_folder, job_loader):
+    load_jobs(job_folder=job_folder, job_loader=job_loader)
+    _execute_job(script_name, path, job_data, datalist)
+
+
+def _execute_job(script_name, path, job_data, datalist):
+    cls = job_registry.get(script_name)
+
+    if cls is None:
+        print(f"Error: No registered job class for script '{script_name}'")
+        return
+
+    instance = cls()
+
+    instance.run(
+        path=path,
+        _parset=job_data,
+        datalist=datalist if datalist else [],
+    )
+
+
+def _collect_prerequisites(jobs, root):
+    job_set = set(jobs)
+    prerequisites = {}
+
+    for job in jobs:
+        job_prerequisites = set()
+        _add_executable_ancestors(job, root, job_set, job_prerequisites)
+        _add_declared_dependencies(job, root, job_set, job_prerequisites)
+        prerequisites[job] = job_prerequisites
+
+    return prerequisites
+
+
+def _add_executable_ancestors(job, root, job_set, prerequisites):
+    for parent_node in getattr(job, 'parents', []):
+        if parent_node in job_set:
+            prerequisites.add(parent_node)
+        _add_executable_ancestors(parent_node, root, job_set, prerequisites)
+
+
+def _add_declared_dependencies(job, root, job_set, prerequisites):
+    dependencies = job.data.get('dependency')
+    if not dependencies:
+        return
+
+    if not isinstance(dependencies, list):
+        dependencies = [dependencies]
+
+    for parent_name in dependencies:
+        parent_node = root.nodes_by_name.get(parent_name)
+        if parent_node is None or _is_ancestor(parent_node, job):
             continue
 
-        cls = job_registry.get(script_name)
-
-        if cls is None:
-            print(f"Error: No registered job class for script '{script_name}'")
+        if parent_node in job_set:
+            prerequisites.add(parent_node)
             continue
 
-        instance = cls()
+        for child in parent_node:
+            if child is not job and child in job_set:
+                prerequisites.add(child)
 
-        parent_paths = collect_parent_paths(job, Study)
-        datalist = parent_paths if parent_paths else []
 
-        instance.run(
-            path=job.getLocation(Study),  # Job output path
-            _parset=job.data,  # Job data for parameters and other settings
-            datalist=datalist  # Optional datalist, passed through kwargs
-        )
+def _is_ancestor(possible_ancestor, node):
+    for parent_node in getattr(node, 'parents', []):
+        if parent_node is possible_ancestor or _is_ancestor(possible_ancestor, parent_node):
+            return True
+    return False
