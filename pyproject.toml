@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "studypype"
-version = "2.0.0"
+version = "2.1.0"
 description = "A flexible node/tree structure for study pipelines"
 authors = [
     { name="Johannes Maierhofer", email="j.maierhofer@tum.de" }
