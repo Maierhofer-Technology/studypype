@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "studypype"
 version = "0.9.0"
@@ -7,6 +11,19 @@ authors = [
 ]
 readme = "README.md"
 requires-python = ">=3.11"
+dependencies = [
+    "PyYAML>=6.0",
+]
 
 [project.urls]
 Homepage = "https://gitlab.lrz.de/jmaierhofer/studypype"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = [
+    "helpers",
+    "job_base",
+    "job_registry",
+    "job_runner",
+    "studypype",
+]
