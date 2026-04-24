@@ -74,7 +74,7 @@ def collect_parent_paths(job, root):
 
     for parent_name in dependencies:
         parent_node = root.nodes_by_name.get(parent_name)
-        if parent_node:
+        if parent_node is not None:
             add_path(parent_node.getLocation(root))
 
     return paths
