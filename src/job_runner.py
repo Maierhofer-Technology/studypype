@@ -73,9 +73,13 @@ def collect_parent_paths(job, root):
         dependencies = [dependencies]
 
     for parent_name in dependencies:
-        parent_node = root.nodes_by_name.get(parent_name)
-        if parent_node is not None:
-            add_path(parent_node.getLocation(root))
+        for parent_node in _dependency_nodes(root, parent_name):
+            if parent_node.data.get('script') is not None:
+                add_path(parent_node.getLocation(root))
+            else:
+                for child in parent_node:
+                    if child is not parent_node and child.data.get('script') is not None:
+                        add_path(child.getLocation(root))
 
     return paths
 
@@ -228,17 +232,35 @@ def _add_declared_dependencies(job, root, job_set, prerequisites):
         dependencies = [dependencies]
 
     for parent_name in dependencies:
-        parent_node = root.nodes_by_name.get(parent_name)
-        if parent_node is None or _is_ancestor(parent_node, job):
-            continue
+        for parent_node in _dependency_nodes(root, parent_name):
+            if _is_ancestor(parent_node, job):
+                continue
 
-        if parent_node in job_set:
-            prerequisites.add(parent_node)
-            continue
+            if parent_node in job_set:
+                prerequisites.add(parent_node)
+                continue
 
-        for child in parent_node:
-            if child is not job and child in job_set:
-                prerequisites.add(child)
+            for child in parent_node:
+                if child is not job and child in job_set:
+                    prerequisites.add(child)
+
+
+def _dependency_nodes(root, name):
+    name = _dependency_base_name(name)
+    nodes_by_name_all = getattr(root, 'nodes_by_name_all', None)
+    if nodes_by_name_all is not None:
+        return nodes_by_name_all.get(name, [])
+
+    node = root.nodes_by_name.get(name)
+    if node is None:
+        return []
+    return [node]
+
+
+def _dependency_base_name(name):
+    if isinstance(name, str) and name.endswith("*"):
+        return name[:-1]
+    return name
 
 
 def _is_ancestor(possible_ancestor, node):

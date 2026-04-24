@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 import copy
+import hashlib
+import re
 from itertools import product
 
 
@@ -18,7 +20,22 @@ def _split_parameters(parameters):
 
 
 def _format_param_value(value):
-    return str(value).replace("/", "-").replace("\\", "-").replace(":", "-")
+    text = str(value)
+    original = text
+
+    if "/" in text or "\\" in text:
+        parts = [part for part in re.split(r"[\\/]+", text) if part]
+        if len(parts) >= 3:
+            text = "__".join(parts[-3:])
+
+    text = re.sub(r"[^A-Za-z0-9_.-]+", "-", text)
+    text = text.strip("-_.")
+
+    if len(text) > 80:
+        digest = hashlib.sha1(original.encode("utf-8")).hexdigest()[:8]
+        text = f"{text[:70]}_{digest}"
+
+    return text or "value"
 
 
 def _parameter_suffix(parameters):
@@ -28,12 +45,55 @@ def _parameter_suffix(parameters):
     )
 
 
+def _dependency_list(dependency):
+    if not dependency:
+        return []
+    if isinstance(dependency, list):
+        return dependency
+    return [dependency]
+
+
+def _dependency_base_name(dependency):
+    if isinstance(dependency, str) and dependency.endswith("*"):
+        return dependency[:-1]
+    return dependency
+
+
+def _is_aggregate_dependency(dependency):
+    return isinstance(dependency, str) and dependency.endswith("*")
+
+
+def _is_fan_in_node(node):
+    return any(
+        _is_aggregate_dependency(dependency)
+        for dependency in _dependency_list(node.data.get('dependency'))
+    )
+
+
 def _clone_subtree(node):
     """Clone a node and its descendants without sharing child objects."""
     cloned = Node(node.ident, copy.deepcopy(node.data))
     for child in node.children:
+        if _is_fan_in_node(child):
+            continue
         cloned.addNode(_clone_subtree(child))
     return cloned
+
+
+def _clone_subtree_including_fan_in(node):
+    cloned = Node(node.ident, copy.deepcopy(node.data))
+    for child in node.children:
+        cloned.addNode(_clone_subtree_including_fan_in(child))
+    return cloned
+
+
+def _collect_fan_in_nodes(node):
+    fan_in_nodes = []
+    for child in node.children:
+        if _is_fan_in_node(child):
+            fan_in_nodes.append(child)
+        fan_in_nodes.extend(_collect_fan_in_nodes(child))
+    return fan_in_nodes
 
 
 class Node():
@@ -69,6 +129,7 @@ class Node():
             )
 
             if param_lists:
+                fan_in_nodes = _collect_fan_in_nodes(child)
                 group_data = copy.deepcopy(child.data)
                 group_data['group'] = True
                 group_data['parameters'] = [{k: v} for k, v in static_params]
@@ -89,8 +150,13 @@ class Node():
                     new_data['parameters'] = full_param_list
                     new_node = Node(_parameter_suffix(combo_dict), new_data)
                     for grandchild in child.children:
+                        if _is_fan_in_node(grandchild):
+                            continue
                         new_node.addNode(_clone_subtree(grandchild))
                     group_node.addNode(new_node)
+
+                for fan_in_node in fan_in_nodes:
+                    group_node.addNode(_clone_subtree_including_fan_in(fan_in_node))
 
                 new_children.append(group_node)
             else:
@@ -152,6 +218,7 @@ class Tree(Node):
         self.children = []
         self._yaml_content = None
         self.nodes_by_name = {}  # Keep track of nodes by their identifier
+        self.nodes_by_name_all = {}
 
     def createfromYAML(self, yaml_content):
         self._yaml_content = yaml_content
@@ -163,6 +230,7 @@ class Tree(Node):
             # Create the node
             node = Node(jobname, jobdict[jobname])
             self.nodes_by_name[jobname] = node
+            self.nodes_by_name_all.setdefault(jobname, []).append(node)
 
             # If no parent, it's a root node
             if not parent:
@@ -189,16 +257,18 @@ class Tree(Node):
 
     def rebuild_node_index(self):
         self.nodes_by_name = {}
+        self.nodes_by_name_all = {}
         for node in self:
             if node.ident not in self.nodes_by_name:
                 self.nodes_by_name[node.ident] = node
+            self.nodes_by_name_all.setdefault(node.ident, []).append(node)
 
     def _layout_parent(self, dependency):
         if isinstance(dependency, list):
             dependency_nodes = [
-                self.nodes_by_name[name]
+                self.nodes_by_name[_dependency_base_name(name)]
                 for name in dependency
-                if name in self.nodes_by_name
+                if _dependency_base_name(name) in self.nodes_by_name
             ]
             if not dependency_nodes:
                 return None
@@ -206,7 +276,7 @@ class Tree(Node):
                 return dependency_nodes[0]
             return self._nearest_common_parent(dependency_nodes)
 
-        return self.nodes_by_name.get(dependency)
+        return self.nodes_by_name.get(_dependency_base_name(dependency))
 
     def _nearest_common_parent(self, nodes):
         first_chain = self._ancestor_chain(nodes[0])

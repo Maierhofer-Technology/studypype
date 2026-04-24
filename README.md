@@ -188,6 +188,38 @@ ReadInputFrames/
 This keeps fan-out easy to navigate and gives fan-in jobs a predictable place
 without turning the visible results into a full graph.
 
+When a dependency ends with `*`, the job is placed once at the parameter sweep
+group and receives every expanded result with that job name in `datalist`.
+
+```yaml
+- Filter:
+    script: BandpassFilter
+    parameters:
+      - in_h5_path: [patient_a.h5, patient_b.h5]
+
+- Align:
+    script: AlignBeats
+    dependency: Filter
+
+- PlotAll:
+    script: PlotAlignedBeats
+    dependency: Align*
+```
+
+The folder tree becomes:
+
+```text
+Filter/
+  in_h5_pathpatient_a.h5/
+    Align/
+  in_h5_pathpatient_b.h5/
+    Align/
+  PlotAll/
+```
+
+Use the `*` form for aggregate plots, summary tables, and reports that combine
+all parameter or patient runs from the predecessor.
+
 ## Parallel Runs
 
 StudyPype reads `study.max_workers` from the YAML:
