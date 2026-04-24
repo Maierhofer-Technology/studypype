@@ -2,6 +2,15 @@
 import copy
 from itertools import product
 
+
+def _clone_subtree(node):
+    """Clone a node and its descendants without sharing child objects."""
+    cloned = Node(node.ident, copy.deepcopy(node.data))
+    for child in node.children:
+        cloned.addNode(_clone_subtree(child))
+    return cloned
+
+
 class Node():
     def __init__(self, ident, data):
         self.ident = ident
@@ -58,8 +67,9 @@ class Node():
 
                     # Create and link new node
                     new_node = Node(new_name, new_data)
-                    new_node.children = child.children
                     new_node.parents = [self]
+                    for grandchild in child.children:
+                        new_node.addNode(_clone_subtree(grandchild))
                     new_children.append(new_node)
             else:
                 # Nothing to expand, keep original child
