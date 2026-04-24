@@ -3,6 +3,31 @@ import copy
 from itertools import product
 
 
+def _split_parameters(parameters):
+    static_params = []
+    param_lists = []
+
+    for param in parameters or []:
+        key, value = list(param.items())[0]
+        if isinstance(value, list):
+            param_lists.append((key, value))
+        else:
+            static_params.append((key, value))
+
+    return static_params, param_lists
+
+
+def _format_param_value(value):
+    return str(value).replace("/", "-").replace("\\", "-").replace(":", "-")
+
+
+def _parameter_suffix(parameters):
+    return "_".join(
+        f"{key}{_format_param_value(value)}"
+        for key, value in parameters.items()
+    )
+
+
 def _clone_subtree(node):
     """Clone a node and its descendants without sharing child objects."""
     cloned = Node(node.ident, copy.deepcopy(node.data))
@@ -35,49 +60,44 @@ class Node():
                 self.children.remove(child)
 
     def dissolveChildParamLists(self):
-        """Expand child nodes that have parameter lists using cross-product of all lists."""
+        """Expand child nodes that have parameter lists into grouped sweeps."""
         new_children = []
 
         for child in self.children:
-            param_lists = []
-            static_params = []
-
-            # Separate static and expandable parameters
-            for param in child.data['parameters']:
-                key, value = list(param.items())[0]
-                if isinstance(value, list):
-                    param_lists.append((key, value))
-                else:
-                    static_params.append((key, value))
+            static_params, param_lists = _split_parameters(
+                child.data.get('parameters', [])
+            )
 
             if param_lists:
-                # Cross product of all parameter lists
+                group_data = copy.deepcopy(child.data)
+                group_data['group'] = True
+                group_data['parameters'] = [{k: v} for k, v in static_params]
+                group_data.pop('script', None)
+
+                group_node = Node(child.ident, group_data)
+                group_node.parents = [self]
+
                 keys, values = zip(*param_lists)
-                for idx, combo in enumerate(product(*values)):
+                for combo in product(*values):
                     combo_dict = dict(zip(keys, combo))
-                    full_param_list = [{k: v} for k, v in (static_params + list(combo_dict.items()))]
+                    full_param_list = [
+                        {k: v}
+                        for k, v in (static_params + list(combo_dict.items()))
+                    ]
 
-                    # Make a shallow copy of node data
-                    new_data = copy.copy(child.data)
+                    new_data = copy.deepcopy(child.data)
                     new_data['parameters'] = full_param_list
-
-                    # Smart name with parameter values
-                    suffix = '_'.join(f"{k}{i}" for k, i in combo_dict.items())
-                    new_name = f"{child.ident}_{suffix}"
-
-                    # Create and link new node
-                    new_node = Node(new_name, new_data)
-                    new_node.parents = [self]
+                    new_node = Node(_parameter_suffix(combo_dict), new_data)
                     for grandchild in child.children:
                         new_node.addNode(_clone_subtree(grandchild))
-                    new_children.append(new_node)
+                    group_node.addNode(new_node)
+
+                new_children.append(group_node)
             else:
-                # Nothing to expand, keep original child
                 new_children.append(child)
 
         self.children = new_children
 
-        # Recurse
         for child in self.children:
             child.dissolveChildParamLists()
 
@@ -156,16 +176,44 @@ class Tree(Node):
             jobname = list(jobdict.keys())[0]
             parent = jobdict[jobname].get('dependency')
 
-            if isinstance(parent, list):
-                # Select the first dependency if a list is provided
-                parent = parent[0] if parent else None
-
             if parent:
-                parent_node = self.nodes_by_name.get(parent)
+                parent_node = self._layout_parent(parent)
                 if parent_node is not None:
                     parent_node.addNode(self.nodes_by_name[jobname])
                 else:
                     print(f"Warning: Dependency '{parent}' not found for job '{jobname}'")
+
+    def _layout_parent(self, dependency):
+        if isinstance(dependency, list):
+            dependency_nodes = [
+                self.nodes_by_name[name]
+                for name in dependency
+                if name in self.nodes_by_name
+            ]
+            if not dependency_nodes:
+                return None
+            if len(dependency_nodes) == 1:
+                return dependency_nodes[0]
+            return self._nearest_common_parent(dependency_nodes)
+
+        return self.nodes_by_name.get(dependency)
+
+    def _nearest_common_parent(self, nodes):
+        first_chain = self._ancestor_chain(nodes[0])
+        other_chains = [self._ancestor_chain(node) for node in nodes[1:]]
+
+        for candidate in first_chain:
+            if all(candidate in chain for chain in other_chains):
+                return candidate
+
+        return None
+
+    def _ancestor_chain(self, node):
+        chain = [node]
+        while getattr(node, 'parents', []):
+            node = node.parents[0]
+            chain.append(node)
+        return chain
 
     def searchNode(self, name):
         pathlist = []

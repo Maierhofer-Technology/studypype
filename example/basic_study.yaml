@@ -1,27 +1,26 @@
-# -*- coding: utf-8 -*-
-
-# A Study is a bunch (forest) of jobs (trees)
+# Minimal StudyPype example.
+#
+# Lists in the parameters block are parameter sweeps. The Filter job below
+# becomes the group folder Filter/cutoff_hz5 and Filter/cutoff_hz10.
 study:
-    name: results/Study
-    jobs:
-    - RawDataMeasurement:
+  name: results/FilterStudy
+  jobs:
+    - RawData:
         script: ImportData
-        recalculate: True
-        dependency: False
-        verbose: 1
+        recalculate: true
         parameters:
-            - source: Measurement1.csv
-            - param: A
-    - ConditionedDataMeasurement:
+          - source: Measurement1.csv
+
+    - Filter:
         script: ClipData
-        recalculate: True
-        dependency: RawDataMeasurement
+        dependency: RawData
+        recalculate: true
         parameters:
-            - timerange: [0,100]
-    - SolutionPlot:
+          - cutoff_hz: [5, 10]
+          - window_s: 2
+
+    - Plot:
         script: MultiPlot
-        dependency: ConditionedDataMeasurement
+        dependency: Filter
         parameters:
-        - quantities: {time,x,y}
-        - export: png
-        - param: [A,B]
+          - export: png

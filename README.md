@@ -1,162 +1,183 @@
 # StudyPype
 
-Flexible node/tree structure for study pipeline definitions.
+StudyPype is a small helper for research workflows that are easiest to
+understand as folders.
 
-## Overview
+You describe a study in YAML. StudyPype builds a tree, creates the folder
+structure, and runs one Python job class per executable node. Intermediate
+results stay next to the step that produced them, so it is easy to inspect a
+run afterwards.
 
-**StudyPype** provides a simple Python implementation for managing complex data
-processing pipelines using a tree and node structure. It is designed for
-projects that need hierarchical or dependency-driven tasks, such as scientific
-studies, measurement campaigns, or modular processing workflows.
+The project is intentionally simple:
 
-Nodes can represent tasks, data transformations, or jobs, and can be connected
-in parent-child relationships. The system supports parameter expansion
-(cross-product), YAML-based tree construction, traversal, search, and
-serialization.
+- one YAML file defines the study
+- one job node usually writes one output folder
+- parameter sweeps become readable subfolders
+- follow-up jobs are copied under every parameter combination
+- fan-in jobs can depend on more than one previous job
 
-## Features
+## Install
 
-- **Flexible Node Structure:** Define nodes with arbitrary data and connect them
-  to build study trees.
-- **Parameter List Expansion:** Automatically generates child nodes for all
-  combinations of parameter values.
-- **YAML Import:** Build tree structures directly from a YAML configuration.
-- **Tree Traversal:** Iterate, search, and inspect study trees.
-- **Serialization:** Export tree structure and node data as text files.
+For editable development:
 
-## Installation
+```powershell
+uv sync
+```
 
-Clone the repository and install in editable mode:
+or with plain Python:
 
-```bash
-git clone https://gitlab.lrz.de/jmaierhofer/studypype.git
-cd studypype
+```powershell
 pip install -e .
 ```
 
-## Example Usage
+## Minimal Example
 
-Suppose you have defined your jobs and their dependencies in a YAML file. Here
-is how you can use StudyPype to create and manipulate your pipeline:
+Run the bundled example from the `example` folder:
 
-```python
-from studypype import Tree
-
-yaml_content = {
-    "study": {
-        "jobs": [
-            {
-                "Preprocess": {
-                    "parameters": [{"method": "filter"}, {"cutoff": [10, 20]}],
-                },
-            },
-            {
-                "Analysis": {
-                    "dependency": "Preprocess",
-                    "parameters": [{"type": "fft"}],
-                },
-            },
-        ],
-    },
-}
-
-tree = Tree("StudyRoot")
-tree.createfromYAML(yaml_content)
-tree.dissolveAllChildParamLists()
-
-print(tree)
-print(tree.searchNode("Analysis"))
+```powershell
+cd example
+uv run python basic_example.py
 ```
 
-## Parameter Lists
-
-StudyPype treats a list value in a job's `parameters` block as a parameter
-sweep. Calling `dissolveAllChildParamLists()` expands the job into one job for
-every combination of the listed values.
-
-For example, this YAML:
+The example YAML is:
 
 ```yaml
 study:
-  name: studies/runs/examples/filter_sweep
+  name: results/FilterStudy
   jobs:
-    - ReadInput:
-        script: ReadInput
+    - RawData:
+        script: ImportData
+        recalculate: true
         parameters:
-          - input_path: data/input.csv
+          - source: Measurement1.csv
 
     - Filter:
-        script: BandpassFilter
-        dependency: ReadInput
+        script: ClipData
+        dependency: RawData
+        recalculate: true
         parameters:
-          - low_cut: [1, 2]
-          - high_cut: [20, 40]
+          - cutoff_hz: [5, 10]
+          - window_s: 2
 
     - Plot:
-        script: PlotResult
+        script: MultiPlot
         dependency: Filter
         parameters:
-          - format: png
+          - export: png
 ```
 
-expands `Filter` into four jobs:
+`cutoff_hz: [5, 10]` is a parameter sweep. After expansion, the folder tree is:
 
 ```text
-Filter_low_cut1_high_cut20
-Filter_low_cut1_high_cut40
-Filter_low_cut2_high_cut20
-Filter_low_cut2_high_cut40
+results/FilterStudy/
+  RawData/
+    Filter/
+      cutoff_hz5/
+        Plot/
+      cutoff_hz10/
+        Plot/
 ```
 
-The child job `Plot` is cloned below each expanded `Filter` job. This keeps the
-YAML concise while still producing separate output folders for every parameter
-combination.
+`Filter` is the implicit group folder. The real executable jobs are
+`cutoff_hz5` and `cutoff_hz10`. `Plot` is copied below each parameter
+combination, which is normally what you want for post-processing every result
+separately.
 
-Use scalar values when a parameter should stay fixed. A YAML list always means
-"expand this job" in the current StudyPype model.
+## Writing Jobs
 
-## Dependencies
+Job classes live in Python files named `Job__Something.py`. The class name is
+used in the YAML `script` field.
 
-StudyPype builds a tree from `dependency` entries. For most workflows, a job
-only needs to declare its direct predecessor:
+```python
+from job_base import Job
+from job_registry import register_job
+
+
+@register_job
+class ClipData(Job):
+    def func(self, path, parset, **kwargs):
+        print(path)
+        print(parset)
+        print(kwargs.get("datalist"))
+        return True
+```
+
+`path` is the output folder for the current job. `parset` is a flat dictionary
+made from the YAML `parameters`. `datalist` contains output folders from tree
+ancestors and declared dependencies.
+
+## Parameter Sweeps
+
+Any list value in `parameters` means "make one job for each value".
 
 ```yaml
-- ReadInput:
-    script: ReadInput
+- Riesz:
+    script: ComputeRiesz
+    dependency: ReadInputFrames
+    parameters:
+      - alpha: [10, 20, 40]
+      - spatial_blur_sigma: [1.0, 2.0, 3.0]
+```
 
+This creates:
+
+```text
+Riesz/
+  alpha10_spatial_blur_sigma1.0/
+  alpha10_spatial_blur_sigma2.0/
+  alpha10_spatial_blur_sigma3.0/
+  alpha20_spatial_blur_sigma1.0/
+  ...
+```
+
+Use scalar values for fixed parameters. If a scientific parameter is naturally a
+range, prefer explicit names such as `start_frame` and `stop_frame`; YAML lists
+are reserved for sweeps.
+
+## Dependencies And Folders
+
+A single dependency places the job below its predecessor:
+
+```yaml
 - Compute:
     script: ComputeResult
     dependency: ReadInput
-    parameters:
-      - alpha: [10, 20, 40]
 
 - MakeVideo:
     script: MakeVideo
     dependency: Compute
 ```
 
-After expansion, `MakeVideo` is cloned under each expanded `Compute` job. The
-ancestor `ReadInput` is already part of that path, so user code or a runner can
-walk the parent chain if it needs input metadata from earlier jobs.
-
-When a `dependency` list is used, the first dependency defines the tree location
-of the job. Additional dependencies can be useful for runner implementations
-that pass extra parent folders to a job, but they should not be used just to
-repeat ancestors that are already implied by the tree.
-
-## Tree Shape And DAGs
-
-StudyPype is currently strongest for tree-shaped studies with parameter sweeps.
-This works well for workflows like:
+If `Compute` has a parameter sweep, `MakeVideo` is copied under every expanded
+combination:
 
 ```text
-ReadInput -> Compute_alpha10 -> MakeVideo
-          -> Compute_alpha20 -> MakeVideo
-          -> Compute_alpha40 -> MakeVideo
+ReadInput/
+  Compute/
+    alpha10/
+      MakeVideo/
+    alpha20/
+      MakeVideo/
 ```
 
-For richer pipelines with true fan-in, shared children, or dependencies between
-expanded parameter combinations, a future StudyPype upgrade would be useful. A
-stronger DAG model could keep stable node ids after expansion, resolve multiple
-parents explicitly, and let runners ask for "the expanded parent that produced
-this child" without project-specific helper code.
+When a job depends on multiple previous jobs, StudyPype keeps the result tree
+simple: the job is placed under the nearest common folder of those dependencies.
+
+```yaml
+- CompareMethods:
+    script: CompareMethods
+    dependency: [Linear, Riesz]
+```
+
+For a tree with `Linear` and `Riesz` below `ReadInputFrames`, the comparison
+folder becomes:
+
+```text
+ReadInputFrames/
+  Linear/
+  Riesz/
+  CompareMethods/
+```
+
+This keeps fan-out easy to navigate and gives fan-in jobs a predictable place
+without turning the visible results into a full graph.

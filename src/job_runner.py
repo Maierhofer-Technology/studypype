@@ -27,16 +27,34 @@ def import_jobs_from_folder(folder_path):
     sys.path.pop(0)
 
 def collect_parent_paths(job, root):
-    """Collect paths of parent jobs for DAG support."""
+    """Collect paths of tree ancestors and declared dependencies."""
     paths = []
-    if 'dependency' in job.data:
-        dependencies = job.data['dependency']
-        if not isinstance(dependencies, list):
-            dependencies = [dependencies]
-        for parent_name in dependencies:
-            parent_node = root.nodes_by_name.get(parent_name)
-            if parent_node:
-                paths.append(parent_node.getLocation(root))
+    seen = set()
+
+    def add_path(path):
+        if path and path not in seen:
+            seen.add(path)
+            paths.append(path)
+
+    def add_ancestors(node):
+        for parent_node in getattr(node, 'parents', []):
+            add_path(parent_node.getLocation(root))
+            add_ancestors(parent_node)
+
+    add_ancestors(job)
+
+    dependencies = job.data.get('dependency')
+    if not dependencies:
+        return paths
+
+    if not isinstance(dependencies, list):
+        dependencies = [dependencies]
+
+    for parent_name in dependencies:
+        parent_node = root.nodes_by_name.get(parent_name)
+        if parent_node:
+            add_path(parent_node.getLocation(root))
+
     return paths
 
 
@@ -46,6 +64,9 @@ def run(Study, job_folder='nodes'):
 
     for job in Study:
         script_name = job.data.get('script')
+        if script_name is None:
+            continue
+
         cls = job_registry.get(script_name)
 
         if cls is None:
@@ -54,14 +75,8 @@ def run(Study, job_folder='nodes'):
 
         instance = cls()
 
-        # Directly collect input paths from dependencies
         parent_paths = collect_parent_paths(job, Study)
-
-        # If a dependency exists, use the parent paths as input; otherwise, no input data.
         datalist = parent_paths if parent_paths else []
-
-        # Remove duplicates
-        datalist = list(sorted(set(datalist)))
 
         instance.run(
             path=job.getLocation(Study),  # Job output path
