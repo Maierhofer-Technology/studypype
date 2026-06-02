@@ -1,7 +1,7 @@
 # Minimal StudyPype example.
 #
-# Lists in the parameters block are parameter sweeps. The Filter job below
-# becomes the group folder Filter/cutoff_hz5 and Filter/cutoff_hz10.
+# !sweep marks parameter values that should fan out. Plain YAML lists are
+# regular values and are not expanded.
 study:
   name: results/FilterStudy
   max_workers: 2
@@ -17,7 +17,7 @@ study:
         dependency: RawData
         recalculate: true
         parameters:
-          - cutoff_hz: [5, 10]
+          - cutoff_hz: !sweep [5, 10]
           - window_s: 2
 
     - Plot:

@@ -8,14 +8,6 @@ structure, and runs one Python job class per executable node. Intermediate
 results stay next to the step that produced them, so it is easy to inspect a
 run afterwards.
 
-The project is intentionally simple:
-
-- one YAML file defines the study
-- one job node usually writes one output folder
-- parameter sweeps become readable subfolders
-- follow-up jobs are copied under every parameter combination
-- fan-in jobs can depend on more than one previous job
-
 ## Install
 
 For editable development:
@@ -24,22 +16,79 @@ For editable development:
 uv sync
 ```
 
-or with plain Python:
+StudyPype v3 requires Python 3.13 or newer.
 
-```powershell
-pip install -e .
+## Version 3 Sweep Syntax
+
+StudyPype v3 uses explicit YAML tags for parameter sweeps. A value is swept only
+when it is tagged with `!sweep`.
+
+Plain YAML lists are regular values:
+
+```yaml
+parameters:
+  - point: [0.0, 1.0, 2.0]
 ```
+
+Explicit scalar sweep:
+
+```yaml
+parameters:
+  - cutoff_hz: !sweep [5, 10, 20]
+```
+
+Explicit nested coordinate sweep:
+
+```yaml
+parameters:
+  - plane:
+      origin: !sweep
+        - [0.0, 0.0, 0.0]
+        - [0.0, 0.02, 0.0]
+      normal: [0.0, 1.0, 0.0]
+```
+
+Explicit paired-object sweep:
+
+```yaml
+parameters:
+  - plane: !sweep
+      longitudinal:
+        origin: [0.0, 0.0, 0.0]
+        normal: [0.0, 1.0, 0.0]
+      transverse:
+        origin: [0.0, 0.0, 0.0]
+        normal: [1.0, 0.0, 0.0]
+```
+
+Use the paired-object form when values must stay coupled. Independent `!sweep`
+tags are combined as a Cartesian product.
+
+Mapping keys become the folder labels for mapped sweeps. Sequence values are
+formatted into stable folder labels automatically.
+
+## Breaking Changes In v3
+
+- Implicit list sweeps were removed.
+- Plain YAML lists are now always regular values unless tagged with `!sweep`.
+- Use `Tree.expand_sweeps()` instead of the old list-expansion method.
+- Load study YAML through `studypype.load_yaml_file(...)` or `studypype.load_yaml(...)`.
+
+## Loading YAML
+
+Because `!sweep` is a StudyPype-specific YAML tag, load study files with
+StudyPype:
+
+```python
+import studypype as Pype
+
+yaml_content = Pype.load_yaml_file("study.yaml")
+```
+
+Do not use `yaml.safe_load(...)` for StudyPype study files that may contain
+`!sweep`; PyYAML does not know that tag by default.
 
 ## Minimal Example
-
-Run the bundled example from the `example` folder:
-
-```powershell
-cd example
-uv run python basic_example.py
-```
-
-The example YAML is:
 
 ```yaml
 study:
@@ -57,7 +106,7 @@ study:
         dependency: RawData
         recalculate: true
         parameters:
-          - cutoff_hz: [5, 10]
+          - cutoff_hz: !sweep [5, 10]
           - window_s: 2
 
     - Plot:
@@ -67,7 +116,7 @@ study:
           - export: png
 ```
 
-`cutoff_hz: [5, 10]` is a parameter sweep. After expansion, the folder tree is:
+After expansion, the folder tree is:
 
 ```text
 results/FilterStudy/
@@ -79,15 +128,26 @@ results/FilterStudy/
         Plot/
 ```
 
-`Filter` is the implicit group folder. The real executable jobs are
-`cutoff_hz5` and `cutoff_hz10`. `Plot` is copied below each parameter
-combination, which is normally what you want for post-processing every result
-separately.
+`Filter` is the implicit group folder. The executable jobs are `cutoff_hz5` and
+`cutoff_hz10`. `Plot` is copied below each parameter combination.
 
-`max_workers: 2` lets StudyPype run independent jobs in parallel. Use
-`max_workers: 1` or remove the line for serial execution. On Windows, keep the
-runner call inside an `if __name__ == "__main__":` block when using parallel
-workers.
+## Running A Study
+
+```python
+import job_runner
+import studypype as Pype
+
+yaml_content = Pype.load_yaml_file("study.yaml")
+study_name = yaml_content["study"]["name"]
+study = Pype.Tree(study_name)
+study.createfromYAML(yaml_content)
+study.expand_sweeps()
+
+job_runner.run(study, job_folder="tasks")
+```
+
+With `max_workers > 1`, the runner uses Python processes. On Windows, keep the
+runner call inside an `if __name__ == "__main__":` block.
 
 ## Writing Jobs
 
@@ -112,33 +172,24 @@ class ClipData(Job):
 made from the YAML `parameters`. `datalist` contains output folders from tree
 ancestors and declared dependencies.
 
-## Parameter Sweeps
+## Migration Note For Agents
 
-Any list value in `parameters` means "make one job for each value".
+StudyPype v3 removed implicit list sweeps. If you see an old study like this:
 
 ```yaml
-- Riesz:
-    script: ComputeRiesz
-    dependency: ReadInputFrames
-    parameters:
-      - alpha: [10, 20, 40]
-      - spatial_blur_sigma: [1.0, 2.0, 3.0]
+parameters:
+  - alpha: [1, 2, 3]
 ```
 
-This creates:
+and it was meant to fan out, migrate it to:
 
-```text
-Riesz/
-  alpha10_spatial_blur_sigma1.0/
-  alpha10_spatial_blur_sigma2.0/
-  alpha10_spatial_blur_sigma3.0/
-  alpha20_spatial_blur_sigma1.0/
-  ...
+```yaml
+parameters:
+  - alpha: !sweep [1, 2, 3]
 ```
 
-Use scalar values for fixed parameters. If a scientific parameter is naturally a
-range, prefer explicit names such as `start_frame` and `stop_frame`; YAML lists
-are reserved for sweeps.
+If the list is a coordinate, vector, sample list, or other regular value, leave
+it untagged.
 
 ## Dependencies And Folders
 
@@ -147,15 +198,16 @@ A single dependency places the job below its predecessor:
 ```yaml
 - Compute:
     script: ComputeResult
-    dependency: ReadInput
+    parameters:
+      - alpha: !sweep [10, 20]
 
 - MakeVideo:
     script: MakeVideo
     dependency: Compute
 ```
 
-If `Compute` has a parameter sweep, `MakeVideo` is copied under every expanded
-combination:
+If `Compute` has an explicit `!sweep`, `MakeVideo` is copied under every
+expanded combination:
 
 ```text
 ReadInput/
@@ -195,7 +247,7 @@ group and receives every expanded result with that job name in `datalist`.
 - Filter:
     script: BandpassFilter
     parameters:
-      - in_h5_path: [patient_a.h5, patient_b.h5]
+      - in_h5_path: !sweep [patient_a.h5, patient_b.h5]
 
 - Align:
     script: AlignBeats

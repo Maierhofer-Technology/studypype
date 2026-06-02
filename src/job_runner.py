@@ -73,6 +73,9 @@ def collect_parent_paths(job, root):
         dependencies = [dependencies]
 
     for parent_name in dependencies:
+        if _has_ancestor_named(job, _dependency_base_name(parent_name)):
+            continue
+
         for parent_node in _dependency_nodes(root, parent_name):
             if parent_node.data.get('script') is not None:
                 add_path(parent_node.getLocation(root))
@@ -232,6 +235,9 @@ def _add_declared_dependencies(job, root, job_set, prerequisites):
         dependencies = [dependencies]
 
     for parent_name in dependencies:
+        if _has_ancestor_named(job, _dependency_base_name(parent_name)):
+            continue
+
         for parent_node in _dependency_nodes(root, parent_name):
             if _is_ancestor(parent_node, job):
                 continue
@@ -266,5 +272,12 @@ def _dependency_base_name(name):
 def _is_ancestor(possible_ancestor, node):
     for parent_node in getattr(node, 'parents', []):
         if parent_node is possible_ancestor or _is_ancestor(possible_ancestor, parent_node):
+            return True
+    return False
+
+
+def _has_ancestor_named(node, ident):
+    for parent_node in getattr(node, 'parents', []):
+        if parent_node.ident == ident or _has_ancestor_named(parent_node, ident):
             return True
     return False

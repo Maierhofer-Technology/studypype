@@ -2,21 +2,123 @@
 import copy
 import hashlib
 import re
+from dataclasses import dataclass
 from itertools import product
+from pathlib import Path
+from typing import Any
+
+import yaml
+from yaml.constructor import ConstructorError
+from yaml.nodes import MappingNode, SequenceNode
 
 
-def _split_parameters(parameters):
-    static_params = []
-    param_lists = []
+@dataclass(frozen=True)
+class Sweep:
+    """Values that should fan out into separate StudyPype jobs."""
 
-    for param in parameters or []:
-        key, value = list(param.items())[0]
-        if isinstance(value, list):
-            param_lists.append((key, value))
-        else:
-            static_params.append((key, value))
+    values: tuple[Any, ...]
+    labels: tuple[str, ...]
 
-    return static_params, param_lists
+    @classmethod
+    def from_sequence(cls, values: list[Any]) -> "Sweep":
+        if not values:
+            raise ValueError("!sweep requires at least one value.")
+        return cls(values=tuple(values), labels=tuple(_format_param_value(value) for value in values))
+
+    @classmethod
+    def from_mapping(cls, values_by_label: dict[Any, Any]) -> "Sweep":
+        if not values_by_label:
+            raise ValueError("!sweep requires at least one mapping entry.")
+        labels = tuple(_format_param_value(label) for label in values_by_label.keys())
+        return cls(values=tuple(values_by_label.values()), labels=labels)
+
+
+@dataclass(frozen=True)
+class SweepSpec:
+    path: tuple[Any, ...]
+    name: str
+    sweep: Sweep
+
+
+class StudyPypeLoader(yaml.SafeLoader):
+    """YAML loader that knows the StudyPype-specific !sweep tag."""
+
+
+def _construct_sweep(loader: StudyPypeLoader, node) -> Sweep:
+    if isinstance(node, SequenceNode):
+        return Sweep.from_sequence(loader.construct_sequence(node, deep=True))
+    if isinstance(node, MappingNode):
+        return Sweep.from_mapping(loader.construct_mapping(node, deep=True))
+
+    raise ConstructorError(
+        None,
+        None,
+        "!sweep must annotate a YAML sequence or mapping.",
+        node.start_mark,
+    )
+
+
+StudyPypeLoader.add_constructor("!sweep", _construct_sweep)
+
+
+def load_yaml(stream) -> dict[str, Any]:
+    """Load a StudyPype YAML document, including !sweep markers."""
+
+    return yaml.load(stream, Loader=StudyPypeLoader)
+
+
+def load_yaml_file(path: str | Path) -> dict[str, Any]:
+    """Load a StudyPype YAML file, including !sweep markers."""
+
+    with Path(path).open("r", encoding="utf-8") as handle:
+        return load_yaml(handle)
+
+
+def _collect_parameter_sweeps(parameters) -> list[SweepSpec]:
+    sweep_specs: list[SweepSpec] = []
+
+    for parameter_index, parameter in enumerate(parameters or []):
+        if not isinstance(parameter, dict) or len(parameter) != 1:
+            raise ValueError("Each StudyPype parameter entry must be a mapping with exactly one key.")
+
+        key, value = next(iter(parameter.items()))
+        for path, sweep in _collect_sweeps(value):
+            full_path = (parameter_index, key, *path)
+            sweep_name = ".".join(str(item) for item in (key, *path))
+            sweep_specs.append(SweepSpec(path=full_path, name=sweep_name, sweep=sweep))
+
+    return sweep_specs
+
+
+def _collect_sweeps(value, path=()) -> list[tuple[tuple[Any, ...], Sweep]]:
+    if isinstance(value, Sweep):
+        return [(path, value)]
+
+    if isinstance(value, dict):
+        sweep_specs = []
+        for key, child in value.items():
+            sweep_specs.extend(_collect_sweeps(child, (*path, key)))
+        return sweep_specs
+
+    if isinstance(value, list):
+        sweep_specs = []
+        for index, child in enumerate(value):
+            sweep_specs.extend(_collect_sweeps(child, (*path, index)))
+        return sweep_specs
+
+    return []
+
+
+def _set_parameter_path(parameters, path: tuple[Any, ...], value) -> None:
+    parameter_index, key, *nested_path = path
+    if not nested_path:
+        parameters[parameter_index][key] = value
+        return
+
+    target = parameters[parameter_index][key]
+    for path_element in nested_path[:-1]:
+        target = target[path_element]
+    target[nested_path[-1]] = value
 
 
 def _format_param_value(value):
@@ -72,6 +174,7 @@ def _is_fan_in_node(node):
 
 def _clone_subtree(node):
     """Clone a node and its descendants without sharing child objects."""
+
     cloned = Node(node.ident, copy.deepcopy(node.data))
     for child in node.children:
         if _is_fan_in_node(child):
@@ -101,54 +204,56 @@ class Node():
         self.ident = ident
         self.data = data
         self.children = []
-        self.parents = []  # Track multiple parents
+        self.parents = []
 
     def addParent(self, parent_node):
         """Add a parent node to this node."""
+
         if parent_node not in self.parents:
             self.parents.append(parent_node)
 
     def addNode(self, obj):
         """Add a child node and link back to this node as a parent."""
-        self.children.append(obj)  # No deepcopy here
+
+        self.children.append(obj)
         obj.addParent(self)
 
     def deleteChild(self, ident):
         """Remove a child node by its identifier."""
+
         for child in self.children:
             if child.ident == ident:
                 self.children.remove(child)
 
-    def dissolveChildParamLists(self):
-        """Expand child nodes that have parameter lists into grouped sweeps."""
+    def expand_child_sweeps(self):
+        """Expand child nodes that contain explicit !sweep markers."""
+
         new_children = []
 
         for child in self.children:
-            static_params, param_lists = _split_parameters(
-                child.data.get('parameters', [])
-            )
+            sweep_specs = _collect_parameter_sweeps(child.data.get("parameters", []))
 
-            if param_lists:
+            if sweep_specs:
                 fan_in_nodes = _collect_fan_in_nodes(child)
                 group_data = copy.deepcopy(child.data)
-                group_data['group'] = True
-                group_data['parameters'] = [{k: v} for k, v in static_params]
-                group_data.pop('script', None)
+                group_data["group"] = True
+                group_data.pop("script", None)
 
                 group_node = Node(child.ident, group_data)
                 group_node.parents = [self]
 
-                keys, values = zip(*param_lists)
-                for combo in product(*values):
-                    combo_dict = dict(zip(keys, combo))
-                    full_param_list = [
-                        {k: v}
-                        for k, v in (static_params + list(combo_dict.items()))
-                    ]
-
+                sweep_values = [tuple(zip(spec.sweep.labels, spec.sweep.values)) for spec in sweep_specs]
+                for combo in product(*sweep_values):
                     new_data = copy.deepcopy(child.data)
-                    new_data['parameters'] = full_param_list
-                    new_node = Node(_parameter_suffix(combo_dict), new_data)
+                    new_parameters = copy.deepcopy(new_data.get("parameters", []))
+                    suffix_values = {}
+
+                    for spec, (label, selected_value) in zip(sweep_specs, combo, strict=True):
+                        _set_parameter_path(new_parameters, spec.path, selected_value)
+                        suffix_values[spec.name] = label
+
+                    new_data["parameters"] = new_parameters
+                    new_node = Node(_parameter_suffix(suffix_values), new_data)
                     for grandchild in child.children:
                         if _is_fan_in_node(grandchild):
                             continue
@@ -165,16 +270,16 @@ class Node():
         self.children = new_children
 
         for child in self.children:
-            child.dissolveChildParamLists()
+            child.expand_child_sweeps()
 
-    def dissolveAllChildParamLists(self):
-        """Dissolve parameter lists for all child nodes recursively."""
-        self.dissolveChildParamLists()
-        for child in list(self):
-            child.dissolveChildParamLists()
+    def expand_sweeps(self):
+        """Expand all explicit !sweep markers below this node."""
+
+        self.expand_child_sweeps()
 
     def getLocation(self, root):
         """Compute path by traversing the tree from root."""
+
         path = ''
         if self in list(root):
             path += root.ident + '/'
@@ -187,13 +292,15 @@ class Node():
 
     def __iter__(self):
         """Iterate over the node and its children."""
+
         yield self
         for child in self.children:
             for item in child:
                 yield item
 
     def __len__(self):
-        """Get the number of nodes (including children and their descendants)."""
+        """Get the number of nodes including children and descendants."""
+
         nodes = []
         for child in self.children:
             nodes.append(child)
@@ -204,6 +311,7 @@ class Node():
 
     def __str__(self):
         """Return a string representation of the node with its children and parents."""
+
         _str = self.ident + '\n'
         _str += self.getLocation(self) + '\n'
         _str += '       '
@@ -212,34 +320,29 @@ class Node():
         _str += 'Parents: ' + ', '.join(p.ident for p in self.parents) + '\n'
         return _str
 
+
 class Tree(Node):
     def __init__(self, ident):
         self.ident = ident
         self.children = []
         self._yaml_content = None
-        self.nodes_by_name = {}  # Keep track of nodes by their identifier
+        self.nodes_by_name = {}
         self.nodes_by_name_all = {}
 
     def createfromYAML(self, yaml_content):
         self._yaml_content = yaml_content
-        # First pass: create all nodes and add to nodes_by_name
+
         for jobdict in yaml_content.get('study').get('jobs'):
             jobname = list(jobdict.keys())[0]
             parent = jobdict[jobname].get('dependency')
 
-            # Create the node
             node = Node(jobname, jobdict[jobname])
             self.nodes_by_name[jobname] = node
             self.nodes_by_name_all.setdefault(jobname, []).append(node)
 
-            # If no parent, it's a root node
             if not parent:
                 self.addNode(node)
-            else:
-                # We will resolve dependencies in the second pass
-                pass
 
-        # Second pass: resolve dependencies and link children
         for jobdict in yaml_content.get('study').get('jobs'):
             jobname = list(jobdict.keys())[0]
             parent = jobdict[jobname].get('dependency')
@@ -251,8 +354,8 @@ class Tree(Node):
                 else:
                     print(f"Warning: Dependency '{parent}' not found for job '{jobname}'")
 
-    def dissolveAllChildParamLists(self):
-        super().dissolveAllChildParamLists()
+    def expand_sweeps(self):
+        super().expand_sweeps()
         self.rebuild_node_index()
 
     def rebuild_node_index(self):
