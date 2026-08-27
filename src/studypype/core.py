@@ -1,4 +1,5 @@
-# -*- coding: utf-8 -*-
+"""Core tree and explicit-sweep primitives for StudyPype."""
+
 import copy
 import hashlib
 import re

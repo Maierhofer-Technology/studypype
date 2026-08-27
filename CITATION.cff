@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use StudyPype in your research, please cite it using the metadata below."
+type: software
+title: "StudyPype"
+abstract: >-
+  A lightweight Python tool for defining reproducible research workflows in
+  YAML, expanding explicit parameter sweeps, and organizing results as a
+  transparent directory tree.
+authors:
+  - family-names: "Maierhofer"
+    given-names: "Johannes"
+version: 3.0.0
+date-released: 2026-06-02
+license: MIT
+repository-code: "https://github.com/Maierhofer-Technology/studypype"
+keywords:
+  - research workflows
+  - parameter studies
+  - reproducibility
+  - YAML
+  - Python

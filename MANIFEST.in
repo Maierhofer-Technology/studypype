@@ -1,0 +1,17 @@
+include CITATION.cff
+include CONTRIBUTING.md
+include SECURITY.md
+include llms.txt
+recursive-include .agents *.md *.yaml
+recursive-include docs *.md *.png *.svg
+include example/basic_example.py
+include example/basic_study.yaml
+recursive-include example/tasks *.py
+include tutorial/README.md
+include tutorial/Tutorial.ipynb
+include tutorial/study.py
+prune example/results
+prune tutorial/.ipynb_checkpoints
+global-exclude .DS_Store
+global-exclude *.py[cod]
+global-exclude __pycache__

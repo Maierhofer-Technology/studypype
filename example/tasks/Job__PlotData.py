@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from job_registry import register_job
-from job_base import Job
+from studypype import Job, register_job
 
 @register_job
 class MultiPlot(Job):

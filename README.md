@@ -1,27 +1,51 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Maierhofer-Technology/studypype/main/docs/studypype-icon.png" width="144" alt="StudyPype icon: a study branching into a result tree">
+</p>
+
 # StudyPype
 
-StudyPype is a small helper for research workflows that are easiest to
-understand as folders.
+StudyPype is a lightweight Python toolkit for traceable research and
+data-processing workflows that are easiest to understand as folders.
 
 You describe a study in YAML. StudyPype builds a tree, creates the folder
 structure, and runs one Python job class per executable node. Intermediate
 results stay next to the step that produced them, so it is easy to inspect a
 run afterwards.
 
-## Install
+![StudyPype turns a YAML definition into a dependency-aware execution tree and matching result folders.](https://raw.githubusercontent.com/Maierhofer-Technology/studypype/main/docs/studypype-workflow.svg)
 
-For editable development:
+## Installation
 
-```powershell
+Install the released package from PyPI:
+
+```bash
+pip install studypype
+```
+
+For editable development from a repository checkout:
+
+```bash
 uv sync
 ```
 
-StudyPype v3 requires Python 3.13 or newer.
+StudyPype requires Python 3.13 or newer.
 
-## Version 3 Sweep Syntax
+## Working With LLMs
 
-StudyPype v3 uses explicit YAML tags for parameter sweeps. A value is swept only
-when it is tagged with `!sweep`.
+The repository includes a focused StudyPype skill at
+`.agents/skills/studypype/SKILL.md`.
+Codex discovers repository skills automatically when it works in the checkout;
+you can also invoke this one explicitly as `$studypype`.
+[`llms.txt`](llms.txt) provides a compact, tool-independent project map, and
+[`CONTRIBUTING.md`](CONTRIBUTING.md) records the public development rules.
+
+See the official [Codex skill documentation](https://developers.openai.com/codex/skills)
+for skill discovery and invocation details.
+
+## Parameter Sweeps
+
+StudyPype uses the YAML tag `!sweep` for parameter sweeps. A value is swept only
+when it carries this tag.
 
 Plain YAML lists are regular values:
 
@@ -66,13 +90,6 @@ tags are combined as a Cartesian product.
 
 Mapping keys become the folder labels for mapped sweeps. Sequence values are
 formatted into stable folder labels automatically.
-
-## Breaking Changes In v3
-
-- Implicit list sweeps were removed.
-- Plain YAML lists are now always regular values unless tagged with `!sweep`.
-- Use `Tree.expand_sweeps()` instead of the old list-expansion method.
-- Load study YAML through `studypype.load_yaml_file(...)` or `studypype.load_yaml(...)`.
 
 ## Loading YAML
 
@@ -134,7 +151,6 @@ results/FilterStudy/
 ## Running A Study
 
 ```python
-import job_runner
 import studypype as Pype
 
 yaml_content = Pype.load_yaml_file("study.yaml")
@@ -143,7 +159,7 @@ study = Pype.Tree(study_name)
 study.createfromYAML(yaml_content)
 study.expand_sweeps()
 
-job_runner.run(study, job_folder="tasks")
+Pype.job_runner.run(study, job_folder="tasks")
 ```
 
 With `max_workers > 1`, the runner uses Python processes. On Windows, keep the
@@ -155,8 +171,7 @@ Job classes live in Python files named `Job__Something.py`. The class name is
 used in the YAML `script` field.
 
 ```python
-from job_base import Job
-from job_registry import register_job
+from studypype import Job, register_job
 
 
 @register_job
@@ -171,25 +186,6 @@ class ClipData(Job):
 `path` is the output folder for the current job. `parset` is a flat dictionary
 made from the YAML `parameters`. `datalist` contains output folders from tree
 ancestors and declared dependencies.
-
-## Migration Note For Agents
-
-StudyPype v3 removed implicit list sweeps. If you see an old study like this:
-
-```yaml
-parameters:
-  - alpha: [1, 2, 3]
-```
-
-and it was meant to fan out, migrate it to:
-
-```yaml
-parameters:
-  - alpha: !sweep [1, 2, 3]
-```
-
-If the list is a coordinate, vector, sample list, or other regular value, leave
-it untagged.
 
 ## Dependencies And Folders
 
@@ -289,3 +285,27 @@ done, while follow-up jobs still wait for their own parent result.
 
 Choose `max_workers` conservatively for large image or video studies. Running
 more jobs in parallel also multiplies memory use.
+
+## Development
+
+Run the test suite from the repository root:
+
+```bash
+uv run python -m unittest discover -s tests -v
+```
+
+Packaging and PyPI release instructions are documented in
+[`docs/PUBLISHING.md`](docs/PUBLISHING.md). Pushing a stable semantic-version tag
+such as `v3.0.0` builds, validates, and uploads the matching package to PyPI
+through Trusted Publishing; no long-lived PyPI API token is stored in GitHub.
+
+## Citation
+
+If StudyPype supports your research, please cite the software using the
+metadata in [`CITATION.cff`](CITATION.cff). GitHub can export this metadata in
+common citation formats.
+
+## License
+
+StudyPype is authored by Johannes Maierhofer and released under the
+[MIT License](LICENSE).

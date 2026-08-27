@@ -3,6 +3,13 @@
 
 .DS_Store
 .idea
+.env
+.venv/
+venv/
+__pycache__/
+
+# Personal coding-agent instructions
+/AGENTS.md
 
 *.ini
 
@@ -40,6 +47,14 @@ ipython_config.py
 # pyenv
 .python-version
 *.pyc
+
+# Test, coverage, and type-checking caches
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
 
 # Spyder project settings
 .spyderproject

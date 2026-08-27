@@ -1,0 +1,4 @@
+interface:
+  display_name: "StudyPype"
+  short_description: "Create reliable StudyPype research workflows"
+  default_prompt: "Use $studypype to create or review a StudyPype workflow with explicit !sweep semantics."

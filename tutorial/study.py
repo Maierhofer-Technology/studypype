@@ -1,61 +1,36 @@
-# -*- coding: utf-8 -*-
-import StudyPype as Pype
-from tasks.JobFactory import factory
-# %% Tree mit yaml aufbauen
-import yaml
+"""Small executable StudyPype tutorial."""
 
-yaml_file = open("StudyPype_ECSW_simple.yaml", 'r')
-yaml_content = yaml.safe_load(yaml_file)
+import studypype as Pype
 
-# create trees
-studyname = yaml_content.get('study').get('name')
-Study = Pype.Tree(studyname)
-Study.createfromYAML(yaml_content)
 
-# Dissolve combinatoric parametersets as siblings
-Study.dissolveAllChildParamLists()
-#%%
-#print(Study)
-Study.savetotxt(filename=studyname+'.txt')
+STUDY_YAML = """
+study:
+  name: results/TutorialStudy
+  jobs:
+    - Import:
+        script: ImportData
+        parameters:
+          - point: [0.0, 1.0, 2.0]
 
-# %% Ordnerstruktur bauen lassen
-import os
+    - Filter:
+        script: FilterData
+        dependency: Import
+        parameters:
+          - cutoff_hz: !sweep [5, 10]
 
-for job in Study:
-    print(job.getLocation(Study))
-    directory = os.path.normpath(job.getLocation(Study))
-    if not os.path.exists(directory):
-        os.makedirs(directory)
-    
-#%% Jobs von factory bereitstellen lassen und durchführen
+    - Plot:
+        script: PlotData
+        dependency: Filter
+"""
 
-for job in Study:
-    #create Instanz of job from name
-    class_ = factory(job.data['script'])
-    instance = class_()
 
-    #run Job
-    instance.run(job.getLocation(Study),job.data)
-    
-#%% Evaluation Job
-StudyEval = Pype.EvalTree(Study)
-StudyEval.createfromYAML(yaml_content)
-    
-for evalj in StudyEval:
-    #create Instanz of job from name
-    class_ = factory(evalj.data['script'])
-    instance = class_(Study)
-    
-    jobcategory = evalj.data['data']
-    pathlist = list()
-    if type(jobcategory) is list:
-        for jobcat in jobcategory:
-            pathlist.extend(Study.searchident(jobcat))
-    else:
-        pathlist = Study.searchident(jobcategory)
-    
-    directory=os.path.normpath(os.path.commonprefix(pathlist)+'/'+evalj.ident)
-    if not os.path.exists(directory):
-        os.makedirs(directory)
-    #run Job
-    instance.run(directory,pathlist,evalj.data)
+def main():
+    yaml_content = Pype.load_yaml(STUDY_YAML)
+    study = Pype.Tree(yaml_content["study"]["name"])
+    study.createfromYAML(yaml_content)
+    study.expand_sweeps()
+    print(study)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,5 @@
-# -*- coding: utf-8 -*-
+"""Registration helpers for user-defined StudyPype jobs."""
+
 job_registry = {}
 
 def register_job(cls):

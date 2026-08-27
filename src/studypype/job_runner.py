@@ -1,11 +1,12 @@
-# -*- coding: utf-8 -*-
+"""Load and execute StudyPype jobs."""
+
 import concurrent.futures
 import importlib
 import os
 import sys
 import importlib.util
 
-from job_registry import job_registry
+from .job_registry import job_registry
 
 
 def create_folderstructure(Study):

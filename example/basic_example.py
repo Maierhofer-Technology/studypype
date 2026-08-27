@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 from pathlib import Path
 
-import job_runner
 import studypype as Pype
 
 
@@ -19,7 +18,7 @@ def main():
 
     print(Study)
 
-    job_runner.run(Study, job_folder='tasks')
+    Pype.job_runner.run(Study, job_folder='tasks')
 
     Study.savetotxt(filename=studyname+'/'+'tree.txt')
     Path(studyname, "input.yaml").write_text(yaml_path.read_text(encoding="utf-8"), encoding="utf-8")

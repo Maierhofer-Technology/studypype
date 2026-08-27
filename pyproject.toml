@@ -1,29 +1,44 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "studypype"
 version = "3.0.0"
-description = "A flexible node/tree structure for study pipelines"
+description = "Folder-based Python research workflows with explicit YAML parameter sweeps"
 authors = [
     { name="Johannes Maierhofer", email="j.maierhofer@tum.de" }
 ]
 readme = "README.md"
 requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = [
+    "data-pipeline",
+    "parameter-sweep",
+    "reproducibility",
+    "research-software",
+    "workflow",
+    "yaml",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering",
+]
 dependencies = [
     "PyYAML>=6.0",
 ]
 
 [project.urls]
-Homepage = "https://gitlab.lrz.de/jmaierhofer/studypype"
+Homepage = "https://github.com/Maierhofer-Technology/studypype"
+Repository = "https://github.com/Maierhofer-Technology/studypype.git"
+Issues = "https://github.com/Maierhofer-Technology/studypype/issues"
 
-[tool.setuptools]
-package-dir = {"" = "src"}
-py-modules = [
-    "helpers",
-    "job_base",
-    "job_registry",
-    "job_runner",
-    "studypype",
-]
+[tool.setuptools.packages.find]
+where = ["src"]

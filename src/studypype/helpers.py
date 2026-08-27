@@ -1,4 +1,5 @@
-# -*- coding: utf-8 -*-
+"""Small logging helpers retained for compatibility."""
+
 
 from datetime import datetime
 

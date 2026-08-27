@@ -1,4 +1,4 @@
-# job_base.py
+"""Base class for StudyPype jobs."""
 
 import os
 
