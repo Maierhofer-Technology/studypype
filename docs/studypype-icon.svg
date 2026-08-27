@@ -1,23 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
-  <title id="title">StudyPype package icon</title>
-  <desc id="description">A study root flows into an explicit sweep node and branches into two result folders.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%" role="img" aria-labelledby="bp-title bp-desc">
+  <title id="bp-title">StudyPype Icon - Blueprint Sketch Paper</title>
+  <desc id="bp-desc">A precision scientific DAG execution tree on blue engineering sketch paper with millimeter drafting grid.</desc>
 
-  <rect width="512" height="512" rx="96" fill="#0f172a"/>
+  <!-- Blue Sketch Paper Canvas (Cyanotype / Blueprint Tone) -->
+  <rect width="512" height="512" rx="108" fill="#133658"/>
+  <rect width="508" height="508" x="2" y="2" rx="106" fill="none" stroke="#255582" stroke-width="2.5"/>
 
-  <!-- Study folder at the root -->
-  <path d="M164 82h78l22 24h84v86H164z" fill="#172f55" stroke="#60a5fa" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M194 142h124" fill="none" stroke="#60a5fa" stroke-width="18" stroke-linecap="round"/>
+  <!-- Blueprint Engineering Grid (Millimeter / Coordinate Lines) -->
+  <g stroke="#1e4770" stroke-width="1.2">
+    <!-- Vertical Grid Lines -->
+    <line x1="85" y1="28" x2="85" y2="484"/>
+    <line x1="170" y1="28" x2="170" y2="484"/>
+    <line x1="256" y1="28" x2="256" y2="484" stroke="#2f6696" stroke-width="1.8"/>
+    <line x1="341" y1="28" x2="341" y2="484"/>
+    <line x1="426" y1="28" x2="426" y2="484"/>
 
-  <!-- The pipeline reaches one explicit sweep node -->
-  <path d="M256 192v45" fill="none" stroke="#e2e8f0" stroke-width="24" stroke-linecap="round"/>
-  <rect x="202" y="226" width="108" height="108" rx="34" fill="#31265b" stroke="#c4b5fd" stroke-width="18"/>
-  <path d="M256 254v39" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
-  <circle cx="256" cy="310" r="9" fill="#ffffff"/>
+    <!-- Horizontal Grid Lines -->
+    <line x1="28" y1="85" x2="484" y2="85"/>
+    <line x1="28" y1="170" x2="484" y2="170"/>
+    <line x1="28" y1="256" x2="484" y2="256" stroke="#2f6696" stroke-width="1.8"/>
+    <line x1="28" y1="341" x2="484" y2="341"/>
+    <line x1="28" y1="426" x2="484" y2="426"/>
+  </g>
 
-  <!-- Only the explicit sweep fans out into result branches -->
-  <path d="M256 334v38M256 354H142v48M256 354h114v48"
-        fill="none" stroke="#fbbf24" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Technical Drafting Corner Registration Crosses -->
+  <g stroke="#60a5fa" stroke-width="1.5" opacity="0.35">
+    <path d="M 40 46 L 52 46 M 46 40 L 46 52"/>
+    <path d="M 460 46 L 472 46 M 466 40 L 466 52"/>
+    <path d="M 40 466 L 52 466 M 46 460 L 46 472"/>
+    <path d="M 460 466 L 472 466 M 466 460 L 466 472"/>
+  </g>
 
-  <path d="M82 399h42l17-18h89v64H82z" fill="#123f38" stroke="#6ee7b7" stroke-width="18" stroke-linejoin="round"/>
-  <path d="M282 399h42l17-18h89v64H282z" fill="#123f38" stroke="#6ee7b7" stroke-width="18" stroke-linejoin="round"/>
+  <!-- Execution Pipeline Network (Solid Scientific Vector Geometry) -->
+  <g>
+    <!-- Trunk (Study Root to Sweep Nexus) -->
+    <line x1="256" y1="120" x2="256" y2="204"
+          stroke="#38bdf8" stroke-width="24" stroke-linecap="round"/>
+
+    <!-- Sweep Branch Left (Parameter Run 1 - Mint/Emerald) -->
+    <path d="M 256 250 C 256 312 136 312 136 358 L 136 385"
+          fill="none" stroke="#34d399" stroke-width="20" stroke-linecap="round"/>
+
+    <!-- Sweep Branch Center (Parameter Run 2 - Blueprint Ice Blue) -->
+    <line x1="256" y1="250" x2="256" y2="385"
+          stroke="#93c5fd" stroke-width="20" stroke-linecap="round"/>
+
+    <!-- Sweep Branch Right (Parameter Run 3 - Drafting Amber) -->
+    <path d="M 256 250 C 256 312 376 312 376 358 L 376 385"
+          fill="none" stroke="#fbbf24" stroke-width="20" stroke-linecap="round"/>
+
+    <!-- Fan-In / Synchronization Dash Line -->
+    <path d="M 136 348 Q 256 368 376 348"
+          fill="none" stroke="#93c5fd" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round" opacity="0.5"/>
+
+    <!-- TOP ROOT NODE (YAML Study Definition Container) -->
+    <g transform="translate(256, 95)">
+      <rect x="-65" y="-32" width="130" height="64" rx="16"
+            fill="#0b2238" stroke="#38bdf8" stroke-width="5"/>
+      <line x1="-34" y1="-8" x2="34" y2="-8" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="-34" y1="8" x2="14" y2="8" stroke="#bae6fd" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="28" cy="8" r="3.5" fill="#38bdf8"/>
+    </g>
+
+    <!-- CENTER SWEEP NEXUS (Explicit !sweep Catalyst Diamond) -->
+    <g transform="translate(256, 236)">
+      <rect x="-38" y="-38" width="76" height="76" rx="20" transform="rotate(45)"
+            fill="#1e1b4b" stroke="#c084fc" stroke-width="5.5"/>
+      <line x1="0" y1="-14" x2="0" y2="4" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
+      <circle cx="0" cy="15" r="3.5" fill="#ffffff"/>
+    </g>
+
+    <!-- BOTTOM LEAF RESULT NODES (Generated Output Directories) -->
+    <!-- Left Leaf (Mint/Emerald) -->
+    <g transform="translate(136, 395)">
+      <circle cx="0" cy="0" r="28" fill="#06382a" stroke="#34d399" stroke-width="5"/>
+      <circle cx="0" cy="0" r="10" fill="#a7f3d0"/>
+    </g>
+
+    <!-- Center Leaf (Ice Blue) -->
+    <g transform="translate(256, 395)">
+      <circle cx="0" cy="0" r="28" fill="#0d2847" stroke="#93c5fd" stroke-width="5"/>
+      <circle cx="0" cy="0" r="10" fill="#e0f2fe"/>
+    </g>
+
+    <!-- Right Leaf (Amber Gold) -->
+    <g transform="translate(376, 395)">
+      <circle cx="0" cy="0" r="28" fill="#3b2005" stroke="#fbbf24" stroke-width="5"/>
+      <circle cx="0" cy="0" r="10" fill="#fef08a"/>
+    </g>
+  </g>
 </svg>

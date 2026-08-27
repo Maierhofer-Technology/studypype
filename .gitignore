@@ -11,6 +11,9 @@ __pycache__/
 # Personal coding-agent instructions
 /AGENTS.md
 
+# Local upload copy; the canonical package icon lives in docs/
+/icon.png
+
 *.ini
 
 # Sphinx documentation

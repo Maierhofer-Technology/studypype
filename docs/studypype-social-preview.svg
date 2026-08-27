@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="sp-title sp-desc">
+  <title id="sp-title">StudyPype GitHub Social Preview</title>
+  <desc id="sp-desc">Social preview banner for StudyPype: Lightweight Python toolkit for traceable research workflows, explicit parameter sweeps, and directory execution trees.</desc>
+
+  <style>
+    text {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .brand-title {
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      fill: #ffffff;
+    }
+    .tagline {
+      font-size: 24px;
+      font-weight: 400;
+      line-height: 1.45;
+      fill: #cbd5e1;
+    }
+    .badge-text {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      fill: #38bdf8;
+    }
+    .feature-pill-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 14px;
+      font-weight: 500;
+    }
+  </style>
+
+  <!-- Blue Sketch Paper Canvas -->
+  <rect width="1280" height="640" fill="#133658"/>
+  <rect width="1268" height="628" x="6" y="6" rx="20" fill="none" stroke="#255582" stroke-width="3"/>
+
+  <!-- Blueprint Engineering Grid (Millimeter / Coordinate Lines across canvas) -->
+  <g stroke="#1a4268" stroke-width="1.2">
+    <!-- Vertical Grid Lines (every 64px) -->
+    <line x1="64" y1="6" x2="64" y2="634"/>
+    <line x1="128" y1="6" x2="128" y2="634"/>
+    <line x1="192" y1="6" x2="192" y2="634"/>
+    <line x1="256" y1="6" x2="256" y2="634"/>
+    <line x1="320" y1="6" x2="320" y2="634"/>
+    <line x1="384" y1="6" x2="384" y2="634"/>
+    <line x1="448" y1="6" x2="448" y2="634"/>
+    <line x1="512" y1="6" x2="512" y2="634"/>
+    <line x1="576" y1="6" x2="576" y2="634"/>
+    <line x1="640" y1="6" x2="640" y2="634" stroke="#2a6090" stroke-width="2"/>
+    <line x1="704" y1="6" x2="704" y2="634"/>
+    <line x1="768" y1="6" x2="768" y2="634"/>
+    <line x1="832" y1="6" x2="832" y2="634"/>
+    <line x1="896" y1="6" x2="896" y2="634"/>
+    <line x1="960" y1="6" x2="960" y2="634"/>
+    <line x1="1024" y1="6" x2="1024" y2="634"/>
+    <line x1="1088" y1="6" x2="1088" y2="634"/>
+    <line x1="1152" y1="6" x2="1152" y2="634"/>
+    <line x1="1216" y1="6" x2="1216" y2="634"/>
+
+    <!-- Horizontal Grid Lines (every 64px) -->
+    <line x1="6" y1="64" x2="1274" y2="64"/>
+    <line x1="6" y1="128" x2="1274" y2="128"/>
+    <line x1="6" y1="192" x2="1274" y2="192"/>
+    <line x1="6" y1="256" x2="1274" y2="256"/>
+    <line x1="6" y1="320" x2="1274" y2="320" stroke="#2a6090" stroke-width="2"/>
+    <line x1="6" y1="384" x2="1274" y2="384"/>
+    <line x1="6" y1="448" x2="1274" y2="448"/>
+    <line x1="6" y1="512" x2="1274" y2="512"/>
+    <line x1="6" y1="576" x2="1274" y2="576"/>
+  </g>
+
+  <!-- Technical Registration Crosses in Corners -->
+  <g stroke="#60a5fa" stroke-width="1.8" opacity="0.45">
+    <path d="M 32 40 L 48 40 M 40 32 L 40 48"/>
+    <path d="M 1232 40 L 1248 40 M 1240 32 L 1240 48"/>
+    <path d="M 32 600 L 48 600 M 40 592 L 40 608"/>
+    <path d="M 1232 600 L 1248 600 M 1240 592 L 1240 608"/>
+  </g>
+
+  <!-- ======================================================= -->
+  <!-- LEFT COLUMN: BRANDING & VALUE PROPOSITION -->
+  <!-- ======================================================= -->
+  <g transform="translate(80, 110)">
+
+    <!-- Eyebrow Badge -->
+    <g transform="translate(0, 0)">
+      <rect width="268" height="34" rx="17" fill="#0b2238" stroke="#38bdf8" stroke-width="1.8"/>
+      <circle cx="18" cy="17" r="4.5" fill="#38bdf8"/>
+      <text x="32" y="22" class="badge-text">PYTHON RESEARCH TOOLKIT</text>
+    </g>
+
+    <!-- Main Title -->
+    <text x="0" y="115" class="brand-title">StudyPype</text>
+
+    <!-- Subtitle / Tagline -->
+    <text x="0" y="175" class="tagline">
+      <tspan x="0" dy="0">Traceable research workflows &amp; parameter sweeps</tspan>
+      <tspan x="0" dy="36">organized directly as folder execution trees.</tspan>
+    </text>
+
+    <!-- Key Feature Badges -->
+    <g transform="translate(0, 275)">
+      <!-- YAML Tag Pill -->
+      <g transform="translate(0, 0)">
+        <rect width="138" height="38" rx="10" fill="#1e1b4b" stroke="#c084fc" stroke-width="1.8"/>
+        <text x="14" y="24" class="feature-pill-text" fill="#e9d5ff">!sweep tags</text>
+      </g>
+
+      <!-- DAG Hierarchy Pill -->
+      <g transform="translate(150, 0)">
+        <rect width="156" height="38" rx="10" fill="#0b2238" stroke="#38bdf8" stroke-width="1.8"/>
+        <text x="14" y="24" class="feature-pill-text" fill="#bae6fd">YAML to Tree</text>
+      </g>
+
+      <!-- Results on Disk Pill -->
+      <g transform="translate(318, 0)">
+        <rect width="168" height="38" rx="10" fill="#06382a" stroke="#34d399" stroke-width="1.8"/>
+        <text x="14" y="24" class="feature-pill-text" fill="#a7f3d0">Folder Archives</text>
+      </g>
+    </g>
+
+    <!-- Metadata Footer -->
+    <g transform="translate(0, 360)">
+      <text x="0" y="0" font-size="14px" fill="#94a3b8" font-weight="500">MIT Licensed · Open Source · Maierhofer Technology</text>
+    </g>
+  </g>
+
+  <!-- ======================================================= -->
+  <!-- RIGHT COLUMN: THE BLUEPRINT DAG ICON HERO -->
+  <!-- ======================================================= -->
+  <g transform="translate(730, 80)">
+
+    <!-- Hero Icon Backing Card with Blueprint Frame -->
+    <rect width="460" height="460" rx="96" fill="#0d2847" stroke="#255582" stroke-width="3"/>
+    <rect width="456" height="456" x="2" y="2" rx="94" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.3"/>
+
+    <!-- Mini grid inside hero card -->
+    <g stroke="#1a4268" stroke-width="1" opacity="0.6">
+      <line x1="76" y1="24" x2="76" y2="436"/>
+      <line x1="152" y1="24" x2="152" y2="436"/>
+      <line x1="230" y1="24" x2="230" y2="436" stroke="#2a6090" stroke-width="1.5"/>
+      <line x1="308" y1="24" x2="308" y2="436"/>
+      <line x1="384" y1="24" x2="384" y2="436"/>
+
+      <line x1="24" y1="76" x2="436" y2="76"/>
+      <line x1="24" y1="152" x2="436" y2="152"/>
+      <line x1="24" y1="230" x2="436" y2="230" stroke="#2a6090" stroke-width="1.5"/>
+      <line x1="24" y1="308" x2="436" y2="308"/>
+      <line x1="24" y1="384" x2="436" y2="384"/>
+    </g>
+
+    <!-- Scaled Hero Icon Vector Tree -->
+    <g transform="translate(-26, -26)">
+      <!-- Trunk Line -->
+      <line x1="256" y1="120" x2="256" y2="204"
+            stroke="#38bdf8" stroke-width="24" stroke-linecap="round"/>
+
+      <!-- Sweep Branch Left (Emerald) -->
+      <path d="M 256 250 C 256 312 136 312 136 358 L 136 385"
+            fill="none" stroke="#34d399" stroke-width="20" stroke-linecap="round"/>
+
+      <!-- Sweep Branch Center (Ice Blue) -->
+      <line x1="256" y1="250" x2="256" y2="385"
+            stroke="#93c5fd" stroke-width="20" stroke-linecap="round"/>
+
+      <!-- Sweep Branch Right (Amber) -->
+      <path d="M 256 250 C 256 312 376 312 376 358 L 376 385"
+            fill="none" stroke="#fbbf24" stroke-width="20" stroke-linecap="round"/>
+
+      <!-- Fan-In / Synchronization Dash Line -->
+      <path d="M 136 348 Q 256 368 376 348"
+            fill="none" stroke="#93c5fd" stroke-width="3" stroke-dasharray="5 7" stroke-linecap="round" opacity="0.5"/>
+
+      <!-- TOP ROOT NODE (YAML Study Container) -->
+      <g transform="translate(256, 95)">
+        <rect x="-65" y="-32" width="130" height="64" rx="16"
+              fill="#0b2238" stroke="#38bdf8" stroke-width="5"/>
+        <line x1="-34" y1="-8" x2="34" y2="-8" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="-34" y1="8" x2="14" y2="8" stroke="#bae6fd" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="28" cy="8" r="3.5" fill="#38bdf8"/>
+      </g>
+
+      <!-- CENTER SWEEP NEXUS (!sweep Diamond) -->
+      <g transform="translate(256, 236)">
+        <rect x="-38" y="-38" width="76" height="76" rx="20" transform="rotate(45)"
+              fill="#1e1b4b" stroke="#c084fc" stroke-width="5.5"/>
+        <line x1="0" y1="-14" x2="0" y2="4" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
+        <circle cx="0" cy="15" r="3.5" fill="#ffffff"/>
+      </g>
+
+      <!-- BOTTOM LEAF RESULT NODES -->
+      <!-- Left Leaf (Mint/Emerald) -->
+      <g transform="translate(136, 395)">
+        <circle cx="0" cy="0" r="28" fill="#06382a" stroke="#34d399" stroke-width="5"/>
+        <circle cx="0" cy="0" r="10" fill="#a7f3d0"/>
+      </g>
+
+      <!-- Center Leaf (Ice Blue) -->
+      <g transform="translate(256, 395)">
+        <circle cx="0" cy="0" r="28" fill="#0d2847" stroke="#93c5fd" stroke-width="5"/>
+        <circle cx="0" cy="0" r="10" fill="#e0f2fe"/>
+      </g>
+
+      <!-- Right Leaf (Amber Gold) -->
+      <g transform="translate(376, 395)">
+        <circle cx="0" cy="0" r="28" fill="#3b2005" stroke="#fbbf24" stroke-width="5"/>
+        <circle cx="0" cy="0" r="10" fill="#fef08a"/>
+      </g>
+    </g>
+  </g>
+</svg>
